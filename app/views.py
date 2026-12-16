@@ -29,7 +29,8 @@ def party(p: Party) -> dict:
             "ended_at": p.ended_at.isoformat() if p.ended_at else None,
             "half_hours": p.half_hours, "lane_charge": p.lane_charge, "shoe_charge": p.shoe_charge,
             "amount_due": p.amount_due, "games": len(p.games),
-            "paid": [{"amount": pay.amount, "method": pay.method.value} for pay in p.payments]}
+            "paid": [{"amount": pay.amount, "method": pay.method.value, "paid_at": pay.paid_at.isoformat()}
+                     for pay in p.payments]}
 
 
 def lane(l: Lane) -> dict:
@@ -44,6 +45,11 @@ def lane(l: Lane) -> dict:
 def alley(world: World) -> dict:
     a = world.all(Alley)[0]
     return {"name": a.name, "price_per_hour": a.price_per_hour, "shoe_price": a.shoe_price}
+
+
+def earnings(world: World) -> dict:
+    a = world.all(Alley)[0]
+    return {"by_day": a.earnings_by_day, "by_month": a.earnings_by_month}
 
 
 def desk(world: World) -> dict:

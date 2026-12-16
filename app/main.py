@@ -49,6 +49,7 @@ class Prices(BaseModel):
 
 class Payment(BaseModel):
     method: PaymentMethod = PaymentMethod.card
+    paid_at: datetime
 
 class Names(BaseModel):
     names: list[str]
@@ -95,6 +96,10 @@ def create_app(log_path: Path | None = None, config_path: Path | None = None) ->
     def alley():
         return store.read(lambda w: {**views.alley(w), "devices": views.devices(w),
                                      "staff": [{"id": u.id, "name": u.name, "role": u.role.value} for u in w.all(User)]})
+
+    @api.get("/api/alley/earnings")
+    def earnings():
+        return store.read(views.earnings)
 
     @api.get("/api/desk")
     def desk():
@@ -165,7 +170,7 @@ def create_app(log_path: Path | None = None, config_path: Path | None = None) ->
     def pay(party_id: int, body: Payment, x_actor: str | None = Header(None)):
         def change(w, who):
             p = find(w, Party, party_id)
-            Party.pay(p, w, who, method=body.method)
+            Party.pay(p, w, who, method=body.method, paid_at=body.paid_at)
             return views.party(p)
         return act(x_actor, change)
 

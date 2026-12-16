@@ -95,7 +95,7 @@ function Booking({ party, lanes, actor, onDone, onError }: {
 
 function ToPay({ party, actor, onDone, onError }: { party: Party; actor: `User ${number}`; onDone: () => void; onError: (m: string) => void }) {
   async function pay(method: 'card' | 'cash') {
-    try { await post(`/api/parties/${party.id}/pay`, actor, { method }); onDone() }
+    try { await post(`/api/parties/${party.id}/pay`, actor, { method, paid_at: now() }); onDone() }
     catch (err) { onError(err instanceof Refusal ? err.message : 'Could not take payment') }
   }
   return (

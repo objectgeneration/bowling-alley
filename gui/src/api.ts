@@ -15,6 +15,7 @@ export type Desk = { alley: Alley; lanes: Lane[]; waiting: Party[]; to_pay: Part
 export type Alley = { name: string; price_per_hour: number; shoe_price: number }
 export type Device = { id: number; kind: 'registration' | 'scoring' | 'pinsetter'; lane: number | null }
 export type AlleySetup = Alley & { devices: Device[]; staff: { id: number; name: string; role: 'desk' | 'manager' }[] }
+export type Earnings = { by_day: Record<string, number>; by_month: Record<string, number> }
 export type Quote = { half_hours: number; lane_charge: number; shoe_charge: number; amount_due: number }
 
 export type Actor = `Device ${number}` | `User ${number}`
