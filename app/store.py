@@ -34,8 +34,8 @@ def seed(world: World, config: dict) -> None:
         world.add(Device(alley=alley, kind=DeviceKind.pinsetter, lane=lane))
     for _ in range(config.get("registration_tablets", 1)):
         world.add(Device(alley=alley, kind=DeviceKind.registration))
-    for name in config.get("staff", []):
-        world.add(User(alley=alley, name=name))
+    for staff in config.get("staff", []):
+        world.add(User(alley=alley, **staff))
 
 
 class Store:

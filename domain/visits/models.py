@@ -43,8 +43,8 @@ class Party(Entity):
     shoes: int = field(0, doc="How many pairs of rental shoes, as told at check-in.")
     lane: Ref[Lane] | None = ref(doc="The lane the desk booked; none while waiting.")
     starts_at: datetime | None = field(doc="The start of the period the lane is booked for, agreed at the desk.")
-    ends_at: datetime | None = field(doc="The end of the booked period; what is charged, however early the visit ends.")
-    is_ended: bool = field(False, doc="The desk has ended the visit: the stored fact behind finished.")
+    ends_at: datetime | None = field(doc="The end of the booked period; charged however early the visit ends.")
+    ended_at: datetime | None = field(doc="When the desk ended the visit; past ends_at, the extra started half hours are charged too.")
     games: Part[Game] = part(by="party")
     payments: Part[Payment] = part(by="party")
 
@@ -58,7 +58,7 @@ class Party(Entity):
 
     status = Lifecycle(PartyStatus, start=waiting, doc="Computed from the lane, the end and the payment.", steps=[
         Step(waiting, bowling, "the desk assigns it a lane", lambda p: p.lane is not None),
-        Step(bowling, finished, "the desk ends the visit", lambda p: p.is_ended),
+        Step(bowling, finished, "the desk ends the visit", lambda p: p.ended_at is not None),
         Step(finished, paid, "the party pays", lambda p: len(p.payments) > 0),
     ])
 
@@ -72,10 +72,12 @@ class Party(Entity):
 
     @derive
     def half_hours(self) -> int:
-        """The booked period in half hours, a started half hour counted whole."""
+        """The half hours charged, a started one counted whole: the booked period, or up to when
+        the desk ended the visit if that was later."""
         if self.starts_at is None or self.ends_at is None:
             return 0
-        return math.ceil((self.ends_at - self.starts_at) / timedelta(minutes=30))
+        until = max(self.ends_at, self.ended_at or self.ends_at)
+        return math.ceil((until - self.starts_at) / timedelta(minutes=30))
 
     @derive
     def lane_charge(self) -> int:
@@ -105,10 +107,12 @@ class Party(Entity):
     @requires(lambda p, user: is_staff(user), "Only the desk ends a visit")
     @requires(lambda p, user: p.status is bowling, "Only a party on a lane can finish")
     @requires(lambda p, user: p.lane.game is None, "A game is still being bowled on the lane")
-    def end(self, world: World, user: User) -> None:
-        """The desk ends the visit: the lane is free for the next party, and the party owes
-        its booked period and its shoes."""
-        world.update(self, is_ended=True)
+    def end(self, world: World, user: User, ended_at: datetime | None = None) -> None:
+        """The desk ends the visit at the time given: the lane is free for the next party, and
+        the party owes its booked period (more if it stayed longer) and its shoes."""
+        if ended_at is None:
+            raise Refused("Say when the visit ended")
+        world.update(self, ended_at=ended_at)
 
     @action
     @requires(lambda p, user: is_staff(user), "Only the desk takes payment")

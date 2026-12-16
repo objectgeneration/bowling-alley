@@ -78,7 +78,7 @@ def the_party_pays_for_its_booked_half_hours_and_its_shoes(w):
     """Booked 17:00 to 18:10: the started half hour after 18:00 counts whole, so three half
     hours at 200 kr, and three pairs of shoes at 30 kr. Ending the visit frees the lane."""
     given(alley(Party(1, name="Hansen", size=4, shoes=3, lane=Lane(1), starts_at=at(17), ends_at=at(18, 10))))
-    when(User(1).end(Party(1)))
+    when(User(1).end(Party(1), ended_at=at(18, 5)))
     then(Party(1, status="finished", half_hours=3, lane_charge=60000, shoe_charge=9000, amount_due=69000),
          Lane(1, is_free=True))
     when(User(1).pay(Party(1), method="cash"))
@@ -89,8 +89,17 @@ def the_party_pays_for_its_booked_half_hours_and_its_shoes(w):
 def a_visit_ended_early_still_pays_the_booked_period(w):
     """The charge is the period agreed when booking, not the time used."""
     given(alley(Party(1, name="Hansen", lane=Lane(1), starts_at=at(17), ends_at=at(19))))
-    when(User(1).end(Party(1)))
+    when(User(1).end(Party(1), ended_at=at(18, 15)))
     then(Party(1, half_hours=4, amount_due=80000))
+
+
+@example
+def a_party_that_stays_past_its_booking_pays_the_extra_started_half_hours(w):
+    """Booked 17:00 to 18:00 and ended at 18:20: the half hour from 18:00 is started, so it is
+    charged whole. Three half hours, not the two booked."""
+    given(alley(Party(1, name="Hansen", lane=Lane(1), **BOOKED)))
+    when(User(1).end(Party(1), ended_at=at(18, 20)))
+    then(Party(1, status="finished", half_hours=3, lane_charge=60000, amount_due=60000))
 
 
 @example
@@ -98,7 +107,7 @@ def a_visit_cannot_end_while_a_game_is_being_bowled(w):
     """The desk waits for the game on the lane to finish before ending the visit."""
     given(alley(Party(1, name="Hansen", lane=Lane(1), **BOOKED)[
         Game(1)[Bowler(1, name="Kari")[Roll(1, standing="7 10")]]]))
-    when(User(1).end(Party(1)))
+    when(User(1).end(Party(1), ended_at=at(17, 50)))
     then(User(1).output("A game is still being bowled on the lane"))
     then(Party(1, status="bowling"))
 

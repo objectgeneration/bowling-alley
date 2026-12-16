@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import enum
 
-from object_cases import Entity, Part, Ref, derive, field, invariant, parent, part, ref
+from object_cases import Entity, Part, Ref, World, action, derive, field, guard, invariant, parent, part, ref, requires
 
 
 class DeviceKind(str, enum.Enum):
@@ -18,12 +18,32 @@ class DeviceKind(str, enum.Enum):
     pinsetter = "pinsetter"        # the machine behind a lane that reports which pins are standing
 
 
+class StaffRole(str, enum.Enum):
+    """What a member of staff may do."""
+    desk = "desk"        # books lanes, ends visits, takes payment
+    manager = "manager"  # all the desk does, and sets the prices and the lanes
+
+
+def is_manager(user) -> bool:
+    return isinstance(user, User) and user.role is StaffRole.manager
+
+
 class Alley(Entity):
     """The bowling alley: one business, its lanes and its prices."""
     name: str | None = None
     price_per_hour: int = field(0, doc="What a lane costs for an hour, in øre; charged per started half hour.")
     shoe_price: int = field(0, doc="What one pair of rental shoes costs for a visit, in øre.")
     lanes: Part[Lane] = part(by="alley")
+
+    edit = guard((lambda a, user: is_manager(user), "Only a manager changes the prices"))
+
+    @action
+    @requires(lambda a, user: is_manager(user), "Only a manager adds a lane")
+    def add_lane(self, world: World, user: User) -> None:
+        """A new lane, numbered after the highest, with a scoring screen and a pinsetter at it."""
+        lane = world.add(Lane(alley=self, number=max((l.number or 0 for l in self.lanes), default=0) + 1))
+        world.add(Device(alley=self, kind=DeviceKind.scoring, lane=lane))
+        world.add(Device(alley=self, kind=DeviceKind.pinsetter, lane=lane))
 
 
 class Lane(Entity):
@@ -52,9 +72,10 @@ class Lane(Entity):
 
 
 class User(Entity):
-    """A member of staff, at the desk."""
+    """A member of staff: at the desk, or a manager."""
     alley: Ref[Alley] = parent()
     name: str | None = None
+    role: StaffRole = StaffRole.desk
 
 
 class Device(Entity):

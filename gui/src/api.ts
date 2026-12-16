@@ -5,7 +5,7 @@ import { useEffect, useState, useCallback } from 'react'
 export type Party = {
   id: number; name: string; phone: string | null; size: number; shoes: number
   status: 'waiting' | 'bowling' | 'finished' | 'paid'; lane: number | null
-  starts_at: string | null; ends_at: string | null
+  starts_at: string | null; ends_at: string | null; ended_at: string | null
   half_hours: number; lane_charge: number; shoe_charge: number; amount_due: number; games: number
 }
 export type Bowler = { id: number; name: string; marks: string[]; totals: (number | null)[]; score: number; is_done: boolean }
@@ -14,7 +14,7 @@ export type Lane = { id: number; number: number; is_free: boolean; party: Party 
 export type Desk = { alley: Alley; lanes: Lane[]; waiting: Party[]; to_pay: Party[] }
 export type Alley = { name: string; price_per_hour: number; shoe_price: number }
 export type Device = { id: number; kind: 'registration' | 'scoring' | 'pinsetter'; lane: number | null }
-export type AlleySetup = Alley & { devices: Device[]; staff: { id: number; name: string }[] }
+export type AlleySetup = Alley & { devices: Device[]; staff: { id: number; name: string; role: 'desk' | 'manager' }[] }
 export type Quote = { half_hours: number; lane_charge: number; shoe_charge: number; amount_due: number }
 
 export type Actor = `Device ${number}` | `User ${number}`
@@ -54,12 +54,16 @@ export function usePoll<T>(path: string | null, ms = 1000): { data: T | null; re
   return { data, reload }
 }
 
-/** Who this screen acts as: the device of that kind (at that lane), or the desk's staff member. */
-export function useActor(kind: Device['kind'] | 'staff', lane: number | null = null): Actor | null {
+/** Who this screen acts as: the device of that kind (at that lane), or the staff member with that
+ *  role. There is no login yet (docs/apps.md): the screen names itself. */
+export function useActor(kind: Device['kind'] | 'desk' | 'manager', lane: number | null = null): Actor | null {
   const [actor, setActor] = useState<Actor | null>(null)
   useEffect(() => {
     get<AlleySetup>('/api/alley').then((a) => {
-      if (kind === 'staff') return a.staff[0] && setActor(`User ${a.staff[0].id}`)
+      if (kind === 'desk' || kind === 'manager') {
+        const s = a.staff.find((s) => s.role === kind)
+        return s && setActor(`User ${s.id}`)
+      }
       const d = a.devices.find((d) => d.kind === kind && d.lane === lane)
       if (d) setActor(`Device ${d.id}`)
     })

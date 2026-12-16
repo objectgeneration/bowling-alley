@@ -10,6 +10,11 @@ function today(): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
+function now(): string {
+  const d = new Date()
+  return `${today()}T${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+}
+
 function nextHalfHour(): string {
   const d = new Date()
   const m = d.getHours() * 60 + d.getMinutes()
@@ -95,7 +100,7 @@ function ToPay({ party, actor, onDone, onError }: { party: Party; actor: `User $
   }
   return (
     <div className="to-pay">
-      <div className="to-pay-head"><b>{party.name}</b><span className="muted">lane {party.lane} · {hhmm(party.starts_at)}–{hhmm(party.ends_at)}</span></div>
+      <div className="to-pay-head"><b>{party.name}</b><span className="muted">lane {party.lane} · booked {hhmm(party.starts_at)}–{hhmm(party.ends_at)} · ended {hhmm(party.ended_at)}</span></div>
       <div className="bill">
         <div><span>{party.half_hours} half hours</span><span>{kr(party.lane_charge)}</span></div>
         <div><span>{party.shoes} pairs of shoes</span><span>{kr(party.shoe_charge)}</span></div>
@@ -110,7 +115,7 @@ function ToPay({ party, actor, onDone, onError }: { party: Party; actor: `User $
 }
 
 export function Desk() {
-  const actor = useActor('staff') as `User ${number}` | null
+  const actor = useActor('desk') as `User ${number}` | null
   const { data, reload } = usePoll<DeskData>('/api/desk', 2000)
   const [picked, setPicked] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -119,7 +124,7 @@ export function Desk() {
   const selected = data.waiting.find((p) => p.id === picked) ?? data.waiting[0] ?? null
   const done = () => { setError(null); reload() }
   async function end(p: Party) {
-    try { await post(`/api/parties/${p.id}/end`, actor!, undefined); done() }
+    try { await post(`/api/parties/${p.id}/end`, actor!, { ended_at: now() }); done() }
     catch (err) { setError(err instanceof Refusal ? err.message : 'Could not end the visit') }
   }
 

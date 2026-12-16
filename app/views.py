@@ -26,6 +26,7 @@ def party(p: Party) -> dict:
             "status": p.status.value, "lane": p.lane.number if p.lane is not None else None,
             "starts_at": p.starts_at.isoformat() if p.starts_at else None,
             "ends_at": p.ends_at.isoformat() if p.ends_at else None,
+            "ended_at": p.ended_at.isoformat() if p.ended_at else None,
             "half_hours": p.half_hours, "lane_charge": p.lane_charge, "shoe_charge": p.shoe_charge,
             "amount_due": p.amount_due, "games": len(p.games),
             "paid": [{"amount": pay.amount, "method": pay.method.value} for pay in p.payments]}

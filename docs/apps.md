@@ -42,22 +42,22 @@ game (`Bowler.rack`, `Game.ball`), so the pinsetter app reads them back from the
 | What goes on the bill besides bowling? | rental shoes only | `Party.shoe_charge` |
 | What does check-in record? | name, phone, party size, pairs of shoes | `Party` |
 | When does the party pay? | after: the desk ends the visit, then takes one payment | `Party.pay` |
-| What lane time is charged? | the period agreed at the desk when it books the lane, however early the visit ends | `Party.assign`, `Party.half_hours` |
+| What lane time is charged? | the period agreed at the desk when it books the lane, however early the visit ends; staying past it adds the extra started half hours, up to when the desk ends the visit | `Party.assign`, `Party.end`, `Party.half_hours` |
 | May the desk end a visit with a game unfinished? | no, refused | `Party.end` |
+| Bookings ahead of time? | not for now: walk-ins only; the desk books a free lane for a party that has checked in | `Party.assign` |
+| Change bowlers during a game? | no: only between games, when the next game's names are typed | `start_game` |
+| Fouls, handicaps, bumpers? | none for now: plain ten-pin scoring | `domain/scoring` |
+| Staff roles? | desk and manager; a manager also sets the prices and adds lanes | `User.role`, `Alley.edit`, `Alley.add_lane` |
+| Card payments? | the desk records amount and method; the card terminal is separate | `Party.pay` |
+| Live updates? | polling is enough: lane screens every 0.7 s, the desk every 2 s | `gui/src/api.ts` |
 | Do devices and staff log in? | not yet: a screen names itself in a header (`X-Actor`), unchecked, so run it on a closed alley network only | `app/main.py` |
 
 ## Open questions
 
-| # | Question | What the domain does now |
+| # | Question | What the system does now |
 |---|---|---|
-| 1 | Bookings made ahead of time (phone, web), not only when the party is at the desk? | no: the desk books a lane for a party that has checked in and the lane must be free now |
-| 2 | What happens when a party stays past its booked end? | nothing: the booked period is charged |
-| 3 | Can bowlers be added/removed or reordered mid-game? | no: names are typed once, when the game starts |
-| 4 | How does the real pinsetter talk to us (protocol, foul line, reset button)? | it reports the standing pins after each ball |
-| 5 | Fouls, handicaps, bumpers? | not modelled |
-| 6 | Are there staff roles (manager vs desk)? | one kind of staff `User` |
-| 7 | Card payment: a terminal integration, or the desk just records it? | the desk records amount and method |
-| 8 | Live updates: are 1-second polls enough, or should screens be pushed to? | the lane screens poll every 0.7 s, the desk every 2 s |
+| 1 | How does the real pinsetter talk to us (make/model, protocol, foul line, reset button)? | a tap screen at the lane reports the standing pins after each ball |
+| 2 | May a manager take a lane out of service, or rename/renumber one? | no: a manager can only add a lane |
 
 ## Screens
 
@@ -66,6 +66,7 @@ Sketches (design canvas, private until shared): https://claude.ai/artifact/L2ZEf
 | App | Screen | Shows |
 |---|---|---|
 | Registration | one form, tablet landscape | name to call out, phone, bowlers and shoe pairs as steppers, Check in |
+| Manager | one page | prices (lane per hour, shoes per pair); add a lane |
 | Desk | one page: waiting · lanes · side panel | waiting parties; 8 lane cards (free / bowling / booking over, End visit only with no game running); book a lane for the selected party with a live price; ready-to-pay bill, Card / Cash |
 | Scoring | start a game | names typed in bowling order |
 | Scoring | game in play | whose turn, frame and ball; score sheet (marks + running totals per frame); pins standing |
@@ -79,7 +80,7 @@ Sketches (design canvas, private until shared): https://claude.ai/artifact/L2ZEf
 | API | `app/main.py` (FastAPI) | one route per action, refusals as 409 with the domain's message; reads in `app/views.py` |
 | Storage | `app/store.py` | one in-memory World, rebuilt at start by replaying `data/log.jsonl`; each input appended as applied |
 | Set-up | `config/alley.json` | the alley, prices, number of lanes, staff; seeded into an empty log |
-| Apps | `gui/` (React + Vite) | one SPA: `/register`, `/desk`, `/lane/<n>`, `/lane/<n>/pinsetter`; served by FastAPI once built |
+| Apps | `gui/` (React + Vite) | one SPA: `/register`, `/desk`, `/manager`, `/lane/<n>`, `/lane/<n>/pinsetter`; served by FastAPI once built |
 
 Each device opens its own URL full screen and finds its identity (the device of that kind at that
 lane) from `/api/alley`. Screenshots of a visit driven through the real apps: [screens/](screens/).

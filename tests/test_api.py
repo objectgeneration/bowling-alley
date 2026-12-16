@@ -23,7 +23,7 @@ def client(log):
 def devices(api):
     found = api.get("/api/alley").json()
     by = {(d["kind"], d["lane"]): d["id"] for d in found["devices"]}
-    return by, found["staff"][0]["id"]
+    return by, next(s["id"] for s in found["staff"] if s["role"] == "desk")
 
 
 def as_(kind, id_):
@@ -52,7 +52,7 @@ def test_a_visit_from_check_in_to_payment_survives_a_restart(log):
     lane = api.post("/api/lanes/3/bowl", json={"standing": [7, 10]}, headers=pinsetter).json()
     assert lane["game"]["standing"] == [7, 10] and lane["game"]["ball"] == 2
 
-    r = api.post(f"/api/parties/{party['id']}/end", headers=desk)
+    r = api.post(f"/api/parties/{party['id']}/end", json={"ended_at": "2026-12-18T17:30"}, headers=desk)
     assert (r.status_code, r.json()["detail"]) == (409, "A game is still being bowled on the lane")
 
     for _ in range(11):   # an open 8 in frames 1 to 6
@@ -63,7 +63,7 @@ def test_a_visit_from_check_in_to_payment_survives_a_restart(log):
     assert lane["last_game"]["bowlers"][0]["score"] == 168
     assert lane["last_game"]["bowlers"][0]["totals"] == [8, 16, 24, 32, 40, 48, 78, 108, 138, 168]
 
-    assert api.post(f"/api/parties/{party['id']}/end", headers=desk).json()["status"] == "finished"
+    assert api.post(f"/api/parties/{party['id']}/end", json={"ended_at": "2026-12-18T18:05"}, headers=desk).json()["status"] == "finished"
     paid = api.post(f"/api/parties/{party['id']}/pay", json={"method": "cash"}, headers=desk).json()
     assert paid["status"] == "paid" and paid["paid"] == [{"amount": 63000, "method": "cash"}]
 
@@ -83,3 +83,16 @@ def test_a_device_may_act_only_as_the_domain_allows(log):
     assert (r.status_code, r.json()["detail"]) == (409, "Only the lane's own pinsetter reports its pins")
     assert api.post("/api/parties", json={"name": "X"}).status_code == 401
     assert client(log).get("/api/desk").json() == api.get("/api/desk").json(), "refusals replay as refusals"
+
+
+def test_the_manager_sets_prices_and_adds_lanes_and_the_desk_may_not(log):
+    api = client(log)
+    staff = api.get("/api/alley").json()["staff"]
+    desk, boss = (as_("User", next(s["id"] for s in staff if s["role"] == r)) for r in ("desk", "manager"))
+    r = api.post("/api/alley/prices", json={"price_per_hour": 1, "shoe_price": 1}, headers=desk)
+    assert (r.status_code, r.json()["detail"]) == (409, "Only a manager changes the prices")
+    assert api.post("/api/alley/prices", json={"price_per_hour": 45000, "shoe_price": 3500}, headers=boss).json()["price_per_hour"] == 45000
+    assert api.post("/api/alley/lanes", headers=desk).status_code == 409
+    assert api.post("/api/alley/lanes", headers=boss).json()["number"] == 9
+    found = client(log).get("/api/alley").json()
+    assert (found["price_per_hour"], {d["lane"] for d in found["devices"] if d["kind"] == "pinsetter"}) == (45000, set(range(1, 10)))

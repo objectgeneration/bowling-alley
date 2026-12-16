@@ -148,3 +148,11 @@ button.pin.up:hover { background: #E2E8F0; }
   .lanes { order: 2; }
   .waiting { max-width: none; }
 }
+
+/* manager */
+.manager { max-width: 640px; margin: 0 auto; padding: 32px 24px; display: flex; flex-direction: column; gap: 16px; }
+.manager h1 { margin: 0; font-size: 28px; }
+.manager h1 .muted { font-size: 15px; font-family: Inter, sans-serif; margin-left: 8px; }
+.manager h2 { margin: 0; font-size: 18px; }
+.manager .outline { align-self: flex-start; padding: 0 20px; }
+.saved { margin: 0; padding: 10px 14px; border-radius: 8px; background: #F0FDF4; color: #166534; font-weight: 600; }

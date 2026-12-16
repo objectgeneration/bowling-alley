@@ -36,6 +36,15 @@ class Booking(BaseModel):
     starts_at: datetime
     ends_at: datetime
 
+class End(BaseModel):
+    ended_at: datetime
+
+
+class Prices(BaseModel):
+    price_per_hour: int = Field(ge=0)
+    shoe_price: int = Field(ge=0)
+
+
 class Payment(BaseModel):
     method: PaymentMethod = PaymentMethod.card
 
@@ -83,7 +92,7 @@ def create_app(log_path: Path | None = None, config_path: Path | None = None) ->
     @api.get("/api/alley")
     def alley():
         return store.read(lambda w: {**views.alley(w), "devices": views.devices(w),
-                                     "staff": [{"id": u.id, "name": u.name} for u in w.all(User)]})
+                                     "staff": [{"id": u.id, "name": u.name, "role": u.role.value} for u in w.all(User)]})
 
     @api.get("/api/desk")
     def desk():
@@ -117,10 +126,10 @@ def create_app(log_path: Path | None = None, config_path: Path | None = None) ->
         return act(x_actor, change)
 
     @api.post("/api/parties/{party_id}/end")
-    def end(party_id: int, x_actor: str | None = Header(None)):
+    def end(party_id: int, body: End, x_actor: str | None = Header(None)):
         def change(w, who):
             p = find(w, Party, party_id)
-            Party.end(p, w, who)
+            Party.end(p, w, who, ended_at=body.ended_at)
             return views.party(p)
         return act(x_actor, change)
 
@@ -130,6 +139,21 @@ def create_app(log_path: Path | None = None, config_path: Path | None = None) ->
             p = find(w, Party, party_id)
             Party.pay(p, w, who, method=body.method)
             return views.party(p)
+        return act(x_actor, change)
+
+    @api.post("/api/alley/prices")
+    def prices(body: Prices, x_actor: str | None = Header(None)):
+        def change(w, who):
+            w.edit(who, w.all(Alley)[0], **body.model_dump())
+            return views.alley(w)
+        return act(x_actor, change)
+
+    @api.post("/api/alley/lanes", status_code=201)
+    def add_lane(x_actor: str | None = Header(None)):
+        def change(w, who):
+            a = w.all(Alley)[0]
+            Alley.add_lane(a, w, who)
+            return views.lane(max(a.lanes, key=lambda l: l.number))
         return act(x_actor, change)
 
     @api.post("/api/lanes/{number}/game")
