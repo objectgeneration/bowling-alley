@@ -44,6 +44,7 @@ game (`Bowler.rack`, `Game.ball`), so the pinsetter app reads them back from the
 | When does the party pay? | after: the desk ends the visit, then takes one payment | `Party.pay` |
 | What lane time is charged? | the period agreed at the desk when it books the lane, however early the visit ends | `Party.assign`, `Party.half_hours` |
 | May the desk end a visit with a game unfinished? | no, refused | `Party.end` |
+| Do devices and staff log in? | not yet: a screen names itself in a header (`X-Actor`), unchecked, so run it on a closed alley network only | `app/main.py` |
 
 ## Open questions
 
@@ -56,8 +57,7 @@ game (`Bowler.rack`, `Game.ball`), so the pinsetter app reads them back from the
 | 5 | Fouls, handicaps, bumpers? | not modelled |
 | 6 | Do staff log in, and are there roles (manager vs desk)? | one kind of staff `User`, no login |
 | 7 | Card payment: a terminal integration, or the desk just records it? | the desk records amount and method |
-| 8 | How does a screen prove which device or staff member it is? | it says so in a header (`X-Actor`), unchecked: fine on a closed alley network, not on an open one |
-| 9 | Live updates: are 1-second polls enough, or should screens be pushed to? | the lane screens poll every 0.7 s, the desk every 2 s |
+| 8 | Live updates: are 1-second polls enough, or should screens be pushed to? | the lane screens poll every 0.7 s, the desk every 2 s |
 
 ## Screens
 
