@@ -39,10 +39,10 @@ show their refusals.
 1. Write a failing example; run it — it must fail.
 2. Implement in the domain until it passes.
 3. Run the full suite (`python -m pytest`) and `python -m object_cases check` on changed models.
-4. Commit and push.
+4. In the cloud: commit and push. Locally: leave it to the user.
 
 ### Version control
-Commit and push without asking, then ask the user whether to create a PR. Commit in small, green increments; messages state the behaviour
+In the cloud: commit and push without asking, then ask the user whether to create a PR. Locally: never commit or push; the user does it. Commit in small, green increments; messages state the behaviour
 or fix, not the mechanics.
 
 ## Ambiguous words
