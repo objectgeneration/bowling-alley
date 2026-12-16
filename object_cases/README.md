@@ -11,12 +11,11 @@ spec, the examples, the tests and the implementation:
   models.py     the objects: fields, references, parts, invariants, lifecycle, preconditions, rules, actions
   examples.py   the scenarios: given / when / then, each a test
         │
-        ├── pytest                     →  every example runs in a fresh World
-        └── python -m object_cases serve      →  Object Cases Studio: run and change the program in a browser
+        └── pytest                     →  every example runs in a fresh World
 ```
 
 There is no new language and no compiler. A program is plain Python written with a small
-library (`object_cases/entity.py`) whose conventions the runner, the PR spec diff and the Studio read:
+library (`object_cases/entity.py`) whose conventions the runner and the PR spec diff read:
 dataclasses for objects, decorators for rules and preconditions, a data declaration for the
 lifecycle, and functions for examples. Everything Python offers (an IDE, a debugger, statements
 in an action, imports) is available, and nothing has to be regenerated.
@@ -173,7 +172,7 @@ stub carrying the id when the object is not in the world, so `user.producer == o
 always reads as a comparison of objects. A value is coerced to its field's type: an enum member
 from its name (`role="producer"`), a `date` from ISO text.
 
-Docstrings are the descriptions the Studio and the PR spec diff show. A line `See: docs/…` in one
+Docstrings are the descriptions the PR spec diff shows. A line `See: docs/…` in one
 becomes a reference. An enum member's description is the comment after it.
 
 ### Lifecycle
@@ -184,8 +183,7 @@ its condition holds from the state reached. `order.status_can_become(x)` asks wh
 transition reaches `x` from the current state (the cancel window: `status_can_become(cancelled)`);
 `order.stage` is the state before any exit (what a cancelled order was cancelled at). Every
 member of the enum must be `start`, a step's target or an exit, else the class is refused: a
-state no object can produce is not a state. The Studio
-shows the current state and the states it can become.
+state no object can produce is not a state.
 
 ### Who may do what
 
@@ -205,9 +203,7 @@ def mark_received(self, world: World, user: User) -> None:
 ```
 
 The World applies them: `world.create(user, obj)`, `world.edit(user, obj, **changes)`,
-`world.archive(user, obj)`; an action is called as `order.send(world, user, contents="…")`. The
-Studio shows a *who may* grid of
-every User in the world against every operation, found by trying each on a copy.
+`world.archive(user, obj)`; an action is called as `order.send(world, user, contents="…")`.
 
 ## Examples
 
@@ -225,7 +221,7 @@ World it runs in and says three things:
 | `then(anja.output("An order is locked once it is sent"))` | what the actor was told: the input before it was refused with exactly that message, to that actor, and **nothing changed** (the run checks the world is as it was before the input). A refused input that no `then(actor.output(…))` states fails the example. |
 | `then(order.unread_for(erik, None) == 1)` | an expression that must hold, for rules with arguments; a failing `==` reports the actual value (`order.unread_for(erik, None) is 0, not 1`). |
 
-Every example registers itself; `pytest` collects them (`tests/test_object_cases_examples.py`) and the Studio replays them step by step.
+Every example registers itself; `pytest` collects them (`tests/test_object_cases_examples.py`).
 
 ## The runtime log
 
@@ -237,66 +233,13 @@ than of object changes: `world.save(path)` writes it as JSON lines and
 (an input logged as refused must refuse again, else `ReplayError`); `World.replay(entries,
 models, start=world)` replays from a world that already holds the given and skips it.
 
-A log is also an example in waiting. `python -m object_cases serve models.py --log run.jsonl` loads
-it as the Studio's transcript (`given(...)` and `when(...)` lines, the output of each refused
-input stated), marked ⎘, so what happened at runtime can be stepped through, pinned, changed
-from current to desired behaviour and saved as an example: a bug report that is a test. The
-*Download log* button writes the live session's inputs the same way.
+A log is also an example in waiting: `as_example` (`object_cases/log.py`) writes it as `given(...)`
+and `when(...)` lines, the output of each refused input stated, so what happened at runtime can
+be turned into an example: a bug report that is a test.
 
-A running CRM system loads the same way. Its event store holds object changes, not inputs,
-so the history is first read back into inputs (`domain/history.py`, below) and written as a
-log:
+## Watching a World in the Python interpreter
 
-```bash
-.venv/bin/python -m app.admin export > crm.events.json                 # the system's history
-.venv/bin/python -m domain.history crm.events.json --out history.jsonl   # replayed, inferred, logged
-.venv/bin/python -m object_cases serve domain/sales/models/ --log history.jsonl
-```
-
-A session on
-one package's `models.py` holds the whole domain's objects (the log names every entity by its
-package), so stepping through a sales order shows the rolls it drew and the users who acted.
-
-## Studio: run and change the program in a browser
-
-```bash
-.venv/bin/python -m object_cases serve object_cases/samples/sales/models.py        # then open http://127.0.0.1:8765/
-```
-
-Object Cases Studio is the working surface for a program: a person runs it and writes its examples by
-clicking, and what they do is saved into `examples.py`, which stays the one source of the
-scenarios, the spec's examples and the tests.
-
-![Object Cases Studio: the source on the left; on the right the world, the object diagram after the
-invoice step with the changed Order amber and the created Invoice green, and Order 10's
-lifecycle at "invoiced"](../docs/images/object-cases-studio.png) It is one self-contained page (`object_cases/studio.html`, plain
-JavaScript and inline SVG, no CDN, the rule `docs/diagrams.md` sets) over a small JSON API
-(`object_cases/studio.py`) and an interpreter session (`object_cases/interpreter.py`), standard library only.
-
-| Pane | What it shows | What you do |
-|---|---|---|
-| **Source** | `models.py` (each file of a `models/` package) or `examples.py`; an error with its file and line | edit and *Save* |
-| **Examples** | every example with a green/red dot (they run when the program loads) | *Run all*; *Replay* one step by step; *Continue from* one to carry on where it ends |
-| **World** | the objects that exist, as a containment tree, each with its lifecycle state | *New object…* (by nobody, or by one of the users in the world); click one to select it; *Reset* / *Reset to given* |
-| **Objects** | the **object diagram after the selected step**: one box per object with its set fields, lifecycle state and the derived values the step changed; composition arrows from a parent to its children, dashed arrows for other references; objects the step created are green, changed ones amber, changed values bold | click a transcript line (or a line of a replayed example) to see the world as it was after that step; *Pin changes of this step* pins the created and changed objects with their changed values as then-objects |
-| **Selected object** | its lifecycle as a state diagram (current state filled, next states dashed), a *who may* grid of every User in the world × operation, its fields, derived values and rule results | click an enabled operation to run it as that user (a form asks for the action's parameters or the fields to edit); *pin* a value to make it a fact |
-| **Transcript** | every step taken, numbered and marked given / when / then, with refusals, check results and how many objects it changed; steps loaded from a runtime log carry ⎘ | type a step in the command box, as an example would say it (`User(201).send(Order(10), contents="…")`; a fact as `then Order(10, status="sent")`, `then User(201).output("…")` or `then order.is_valid == True`); give a title and *Save as example*; *Download log* for the inputs as JSON lines |
-
-A step is a Python expression evaluated in the examples module, so what happens on the page is
-what an example does. The *who may* grid is computed by trying each operation, as each user, on
-a copy of the world: a disabled button carries the refusal as its tooltip, which is the
-preconditions and the lifecycle shown as behaviour.
-
-**Saving an example.** The transcript is grouped the way an example is written: the objects
-built before anything happens are the `given`, each operation is a `when`, a refused one is
-followed by `then(actor.output("…"))` (pinned, or written for you), and pinned facts are the
-`then`. The function is written **nested**: each object goes under the object its reference
-points to when that one is in the same group, and the facts pinned about one object merge
-into one then-object. *Save as example* appends it to `examples.py` under a function named
-from the title, reloads and runs it. Saving needs at least one pinned fact.
-
-**A live World in the Python interpreter.** The Studio builds its own world from a program; to see
-a `World` you are changing by hand in a plain `python` REPL, `watch(world)` opens the Studio's
+To see a `World` you are changing by hand in a plain `python` REPL, `watch(world)` opens an
 object diagram on that world and redraws it as it changes:
 
 ```python
@@ -309,22 +252,15 @@ object diagram on that world and redraws it as it changes:
 The page polls every 500 ms; the server (`object_cases/watch.py`, a background thread) answers
 with a fresh snapshot of the world, so the World needs no change and every way of mutating it is
 seen: objects created since the last change are green, changed objects and values amber. The
-diagram is the Studio's (`object_cases/diagram.js`, inlined into both pages).
-
-**Working with the AI.** The server watches both files: when one changes on disk (Claude Code
-editing a rule, a guard message, an example), the session reloads, replays the transcript and
-the page re-renders within two seconds. So the loop is: the person clicks and sees; the AI
-changes the Python; the person sees the effect on the same world at once. An error keeps the
-last good program running and shows the error at its line.
+diagram is `object_cases/diagram.js`, inlined into `watch.html` when served.
 
 ## Commands
 
 ```bash
 .venv/bin/python -m object_cases check object_cases/samples/sales/models.py       # undocumented things, failing examples
 .venv/bin/python -m object_cases json object_cases/samples/sales/models.py        # the metamodel, as JSON
-.venv/bin/python -m object_cases serve object_cases/samples/sales/models.py       # Object Cases Studio (above)
 .venv/bin/pytest tests/test_object_cases_examples.py                        # the examples, as tests
-.venv/bin/pytest tests/test_object_cases.py tests/test_object_cases_studio.py      # the library and the Studio
+.venv/bin/pytest tests/test_object_cases.py                        # the library
 scripts/spec-diff.sh origin/master                                  # what a branch changes in the spec
 .venv/bin/pytest tests/test_history_equivalence.py                   # the stored history replayed on the domain
 ```
@@ -332,15 +268,14 @@ scripts/spec-diff.sh origin/master                                  # what a bra
 A program may also be a `models/` package of files, one per aggregate (`domain/sales/models/`:
 `order.py`, `documents.py`), whose `__init__.py` holds the program's description and imports
 each file in definition order (`from .order import *`). It is one program to every command: its
-entities are those of all its files, and the Studio edits each file in turn. A file imports what
+entities are those of all its files. A file imports what
 it calls from a file before it at the top, and from a file after it at the end, once its own
 classes are defined; annotations need no import (they resolve by name).
 
 The examples module is `examples.py` beside a `models.py` or `models/` (else `<stem>_examples.py`), or
-`--examples`. It imports the models relatively (`from .models import *`), which works both
-under pytest and in the Studio. A program that lies in a package (`domain/production/models/`)
-is loaded under its own name (`domain.production.models`) by `check`, `json` and the
-Studio, so what other packages refer to by name (a Customer's invoices, a roll's producer
+`--examples`. It imports the models relatively (`from .models import *`), which works
+under pytest. A program that lies in a package (`domain/production/models/`)
+is loaded under its own name (`domain.production.models`) by `check` and `json`, so what other packages refer to by name (a Customer's invoices, a roll's producer
 invoice) is the program loaded; a file on its own gets a private package of its own.
 
 ### Errors a reviewer will see
@@ -378,7 +313,7 @@ actions (docs/plans/event-sourcing.md), and a replay proves they explain them:
   replayed in order on a fresh World with the facts no action caused as givens, must reproduce
   every fact, on the four flows of the specs and on the newest production export
   (`python -m domain.history <export> --check`, `scripts/replay-production.sh`). The history
-  also loads into a Studio session as its transcript (`history_log`, `python -m domain.history`):
+  is also written as a log (`history_log`, `python -m domain.history`):
   each action a `when`, every other fact a `given`, so a production log is an example in waiting.
 
 ## Across packages
@@ -416,7 +351,7 @@ A decorator returns the object it declares, and the object stays attached to its
 `Order.send` *is* the `Action` (called through an order it is the method; `.fn` is its body
 without the preconditions), and `order.has_producer()` still reads the invariant. `MODEL` holds
 every entity loaded, by name and per top-level package. `to_dict()` serialises the model to
-JSON; that is what the Studio and the PR spec diff read (`describe.py` names it for the Studio), and
+JSON; that is what the PR spec diff reads (`describe.py` names it), and
 `python -m object_cases json` prints it.
 
 ## What Object Cases does not do (on purpose)
@@ -427,7 +362,7 @@ JSON; that is what the Studio and the PR spec diff read (`describe.py` names it 
   second vocabulary to keep in step with the first. A permission matrix, if a host needs one,
   is a view to derive, not a thing to declare.
 - **No generated code.** The Python is the implementation; nothing is written from it.
-- **No storage of its own.** The World is an in-memory store for the examples and the Studio.
+- **No storage of its own.** The World is an in-memory store for the examples.
   A host application gives the same classes to its own storage: the ids are there as
   `<name>_id` fields and the parts as declarations.
 
@@ -457,14 +392,12 @@ object_cases/
   runtime.py         World: the in-memory store that wires references and parts, applies the guards, logs and replays inputs
   log.py             the runtime log: entries, JSON lines, a log as example lines
   examples.py        example, given, when, then; the registry; the runner (steps, outputs, snapshots, diffs)
-  describe.py        the metamodel's JSON, named for the Studio
-  interpreter.py     the Studio session: steps, replay, dry runs, save as example
-  studio.py          the Studio server (stdlib http.server + JSON API)
-  studio.html        the Studio page (self-contained, plain JS + SVG)
-  diagram.js         the object diagram, inlined into studio.html and watch.html when served
+  describe.py        the metamodel's JSON, named
+  interpreter.py     the session that loads a program (cli.py's loader): steps, replay, dry runs
+  diagram.js         the object diagram, inlined into watch.html when served
   watch.py           watch(world): the object diagram of a live World, served from a background thread
   watch.html         its page: polls the snapshot, redraws when it changed
-  cli.py             python -m object_cases check | json | serve
+  cli.py             python -m object_cases check | json
   history.py         the old store's events as transactions, inferred inputs, replay, example lines
   compare.py         the old store against a World, object by object, after every step
   samples/sales/
@@ -474,7 +407,6 @@ domain/              the app's domain on Object Cases: base.py (Audited), money.
 scripts/spec_diff.py         a PR's spec changes, read from the programs of the base and the PR
 tests/test_object_cases.py          the library, the runner, describe, the drift guard
 tests/test_object_cases_examples.py every example of every program, as tests
-tests/test_object_cases_studio.py   the Studio session and its API
 tests/test_object_cases_watch.py    watch(world): the watcher, its server, the page redrawing
 tests/test_object_cases_metamodel.py  the metamodel: cls.__object_cases__, the rule objects, the JSON
 tests/test_determinism.py    the recorded actions reproduce their facts

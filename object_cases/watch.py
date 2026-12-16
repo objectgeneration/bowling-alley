@@ -1,5 +1,5 @@
-"""``watch(world)``: the Studio's object diagram of a live World, in a browser tab, redrawn as the
-Python interpreter changes the world (object_cases/README.md → Studio).
+"""``watch(world)``: the object diagram of a live World, in a browser tab, redrawn as the
+Python interpreter changes the world (object_cases/README.md → Watching a World).
 
     >>> from object_cases import watch
     >>> watcher = watch(world)            # opens a browser tab with the object diagram
@@ -23,6 +23,20 @@ from object_cases.examples import diff, snapshot
 from object_cases.runtime import World
 
 PAGE = Path(__file__).with_name("watch.html")
+DIAGRAM = Path(__file__).with_name("diagram.js")
+DIAGRAM_MARK = "<!-- diagram.js"
+
+
+def with_diagram(page: Path) -> bytes:
+    """The page with diagram.js (the object diagram) inlined at its marker comment, so the page
+    stays one self-contained file."""
+    out = []
+    for line in page.read_text(encoding="utf-8").split("\n"):
+        if line.startswith(DIAGRAM_MARK):
+            out += ["<script>", DIAGRAM.read_text(encoding="utf-8").rstrip("\n"), "</script>"]
+        else:
+            out.append(line)
+    return "\n".join(out).encode("utf-8")
 
 
 class Watcher:
@@ -87,7 +101,6 @@ def make_handler(watcher: Watcher):
         def do_GET(self):
             url = urlsplit(self.path)
             if url.path in ("/", "/index.html"):
-                from object_cases.studio import with_diagram
                 self._send(200, with_diagram(PAGE), "text/html; charset=utf-8")
             elif url.path == "/api/snapshot":
                 state = watcher.poll()

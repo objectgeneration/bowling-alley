@@ -1,5 +1,4 @@
-"""``python -m object_cases check <models.py>``, ``python -m object_cases json <models.py>`` and
-``python -m object_cases serve <models.py>``; a program may
+"""``python -m object_cases check <models.py>`` and ``python -m object_cases json <models.py>``; a program may
 also be a ``models/`` package of files. The examples module is the ``examples.py`` beside a
 ``models.py`` (else ``<stem>_examples.py``), or ``--examples``."""
 import argparse
@@ -10,7 +9,7 @@ from object_cases.errors import ObjectCasesError
 
 
 def load(models: Path, examples: Path | None):
-    """The two files as modules (the Studio's loader, which keeps relative imports working)."""
+    """The two files as modules (the interpreter session's loader, which keeps relative imports working)."""
     from object_cases.interpreter import Session
     session = Session(models, examples)
     if session.error:
@@ -32,27 +31,15 @@ def check(models: Path, examples: Path | None = None) -> list[str]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="object_cases", description="Check a Object Cases program, print its metamodel, or open it in the Studio.")
+    parser = argparse.ArgumentParser(prog="object_cases", description="Check a Object Cases program or print its metamodel.")
     sub = parser.add_subparsers(dest="command", required=True)
     for name, help_ in (("check", "import the program, report what a reviewer would refuse, run the examples"),
-                        ("json", "print the program's metamodel as JSON"),
-                        ("serve", "open Object Cases Studio on the program: run and change it in the browser")):
+                        ("json", "print the program's metamodel as JSON")):
         p = sub.add_parser(name, help=help_)
         p.add_argument("models", type=Path)
         p.add_argument("--examples", type=Path, default=None)
-    sub.choices["serve"].add_argument("--port", type=int, default=8765)
-    sub.choices["serve"].add_argument("--log", type=Path, default=None, help="a runtime log (JSON lines) to load as the transcript")
     args = parser.parse_args(argv)
     try:
-        if args.command == "serve":
-            from object_cases.studio import serve
-            server = serve(args.models, args.port, examples=args.examples, log=args.log)
-            print(f"Object Cases Studio on http://127.0.0.1:{server.server_address[1]}/  ({args.models})")
-            try:
-                server.serve_forever()
-            except KeyboardInterrupt:
-                pass
-            return 0
         if args.command == "json":
             import json
             from object_cases.metamodel import MODEL
