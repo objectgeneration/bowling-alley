@@ -12,10 +12,31 @@ The domain is an [Object Cases](object_cases/README.md) program, on the architec
 the implementation. Start with [docs/apps.md](docs/apps.md) (the apps, the flow, open questions)
 and [docs/process.md](docs/process.md).
 
+## Run
+
 ```bash
-pip install -r requirements.txt
+python -m venv .venv && .venv/bin/pip install -r requirements.txt
 ```
 
 ```bash
-python -m pytest
+cd gui && npm install && npm run build && cd ..
+```
+
+```bash
+.venv/bin/uvicorn app.main:create_app --factory --host 0.0.0.0 --port 8000
+```
+
+Then open http://localhost:8000/ — it links the four apps. State is kept in `data/log.jsonl`
+(delete it to start over); the alley's lanes and prices are in `config/alley.json`.
+
+For GUI work, `cd gui && npm run dev` serves the apps on :8080 with `/api` proxied to :8000.
+
+## Test
+
+```bash
+.venv/bin/pytest
+```
+
+```bash
+cd gui && npm test && npm run typecheck
 ```

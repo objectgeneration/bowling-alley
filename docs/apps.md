@@ -56,6 +56,8 @@ game (`Bowler.rack`, `Game.ball`), so the pinsetter app reads them back from the
 | 5 | Fouls, handicaps, bumpers? | not modelled |
 | 6 | Do staff log in, and are there roles (manager vs desk)? | one kind of staff `User`, no login |
 | 7 | Card payment: a terminal integration, or the desk just records it? | the desk records amount and method |
+| 8 | How does a screen prove which device or staff member it is? | it says so in a header (`X-Actor`), unchecked: fine on a closed alley network, not on an open one |
+| 9 | Live updates: are 1-second polls enough, or should screens be pushed to? | the lane screens poll every 0.7 s, the desk every 2 s |
 
 ## Screens
 
@@ -69,8 +71,15 @@ Sketches (design canvas, private until shared): https://claude.ai/artifact/L2ZEf
 | Scoring | game in play | whose turn, frame and ball; score sheet (marks + running totals per frame); pins standing |
 | Pinsetter | controller screen | ball and frame, the rack to set, the last report, the rack after this ball |
 
-## Not built yet
+## How it runs
 
-The REST API and the four front-ends. The next stages ([process.md](process.md)): UX (a screen
-sketch per app) → design → implementation, on the crm architecture (FastAPI over the domain, one
-React GUI with a route per app).
+| Part | Where | Notes |
+|---|---|---|
+| Domain | `domain/` | the rules; every write goes through an action there |
+| API | `app/main.py` (FastAPI) | one route per action, refusals as 409 with the domain's message; reads in `app/views.py` |
+| Storage | `app/store.py` | one in-memory World, rebuilt at start by replaying `data/log.jsonl`; each input appended as applied |
+| Set-up | `config/alley.json` | the alley, prices, number of lanes, staff; seeded into an empty log |
+| Apps | `gui/` (React + Vite) | one SPA: `/register`, `/desk`, `/lane/<n>`, `/lane/<n>/pinsetter`; served by FastAPI once built |
+
+Each device opens its own URL full screen and finds its identity (the device of that kind at that
+lane) from `/api/alley`. Screenshots of a visit driven through the real apps: [screens/](screens/).

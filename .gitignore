@@ -16,3 +16,8 @@
 __pycache__/
 /.venv/
 /.pytest_cache/
+
+# Runtime and builds
+/data/
+/gui/node_modules/
+/gui/dist/

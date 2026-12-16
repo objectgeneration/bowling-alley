@@ -1,0 +1,6 @@
+{
+  "alley": {"name": "Strike AS", "price_per_hour": 40000, "shoe_price": 3000},
+  "lanes": 8,
+  "staff": ["Desk"],
+  "registration_tablets": 1
+}

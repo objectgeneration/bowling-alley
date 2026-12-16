@@ -32,7 +32,8 @@ back to a given or a when.
 
 ## Tests
 `tests/test_object_cases_examples.py` runs every example of every package in `domain.PACKAGES`.
-Other tests pin only what the domain does not hold (routes, storage, GUI).
+Other tests pin only what the domain does not hold: `tests/test_api.py` (routes, refusals as 409s,
+the log replayed on restart) and `gui/src/**/*.test.ts(x)` (components).
 
 ```bash
 python -m pytest
