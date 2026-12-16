@@ -1,0 +1,13 @@
+# IDE settings (contain local paths and machine-specific config)
+.idea/
+*.iml
+.vscode/
+
+# OS files
+.DS_Store
+
+# Secrets and local environment
+.env
+.env.*
+*.pem
+*.key
