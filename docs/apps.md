@@ -55,7 +55,7 @@ game (`Bowler.rack`, `Game.ball`), so the pinsetter app reads them back from the
 | 3 | Can bowlers be added/removed or reordered mid-game? | no: names are typed once, when the game starts |
 | 4 | How does the real pinsetter talk to us (protocol, foul line, reset button)? | it reports the standing pins after each ball |
 | 5 | Fouls, handicaps, bumpers? | not modelled |
-| 6 | Do staff log in, and are there roles (manager vs desk)? | one kind of staff `User`, no login |
+| 6 | Are there staff roles (manager vs desk)? | one kind of staff `User` |
 | 7 | Card payment: a terminal integration, or the desk just records it? | the desk records amount and method |
 | 8 | Live updates: are 1-second polls enough, or should screens be pushed to? | the lane screens poll every 0.7 s, the desk every 2 s |
 
