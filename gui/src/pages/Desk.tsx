@@ -38,9 +38,7 @@ function LaneCard({ lane, onEnd }: { lane: Lane; onEnd: (p: Party) => void }) {
       <span className="lane-party">{p.name} · {p.size}</span>
       <span className="muted">Booked {hhmm(p.starts_at)}–{hhmm(p.ends_at)}</span>
       <span className="muted">{lane.game ? `Game ${p.games} · frame ${lane.game.frame}` : 'No game running'}</span>
-      {lane.game
-        ? <span className="hint">End visit once the game is over</span>
-        : <button type="button" className="outline" onClick={() => onEnd(p)}>End visit</button>}
+      <button type="button" className="outline" onClick={() => onEnd(p)}>End visit</button>
     </div>
   )
 }

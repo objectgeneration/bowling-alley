@@ -43,7 +43,7 @@ game (`Bowler.rack`, `Game.ball`), so the pinsetter app reads them back from the
 | What does check-in record? | name, phone, party size, pairs of shoes | `Party` |
 | When does the party pay? | after: the desk ends the visit, then takes one payment | `Party.pay` |
 | What lane time is charged? | the period agreed at the desk when it books the lane, however early the visit ends; staying past it adds the extra started half hours, up to when the desk ends the visit | `Party.assign`, `Party.end`, `Party.half_hours` |
-| May the desk end a visit with a game unfinished? | no, refused | `Party.end` |
+| May the desk end a visit with a game unfinished? | yes: the party leaves when it wants; the game stops unfinished, the lane is free, and the party owes its booked period (more if it stayed longer) and its shoes | `Party.end` |
 | Bookings ahead of time? | not for now: walk-ins only; the desk books a free lane for a party that has checked in | `Party.assign` |
 | Change bowlers during a game? | no: only between games, when the next game's names are typed | `start_game` |
 | Fouls, handicaps, bumpers? | none for now: plain ten-pin scoring | `domain/scoring` |
@@ -59,7 +59,6 @@ game (`Bowler.rack`, `Game.ball`), so the pinsetter app reads them back from the
 |---|---|---|
 | 1 | How does the real pinsetter talk to us (make/model, protocol, foul line, reset button)? | a tap screen at the lane reports the standing pins after each ball |
 | 2 | May a manager take a lane out of service, or rename/renumber one? | no: a manager can only add a lane |
-| 3 | How does an unfinished game end (the party leaves mid-game, or types names and never bowls)? | `Party.end` is refused while a game runs and a game cannot be abandoned, so the desk cannot end the visit |
 | 4 | Can a waiting party that leaves before getting a lane be cancelled, and by whom? | no: it stays waiting |
 | 5 | May a party start a game after its booking has ended? | yes |
 | 6 | Must a booking start now (walk-ins only)? | no: a later start is accepted, and the lane is held and the party counts as bowling from booking |
@@ -82,7 +81,7 @@ Sketches (design canvas, private until shared): https://claude.ai/artifact/L2ZEf
 |---|---|---|
 | Registration | one form, tablet landscape | name to call out, phone, bowlers and shoe pairs as steppers, Check in |
 | Manager | one page | prices (lane per hour, shoes per pair); add a lane; earnings per day and per month |
-| Desk | one page: waiting · lanes · side panel | waiting parties; 8 lane cards (free / bowling / booking over, End visit only with no game running); book a lane for the selected party with a live price; ready-to-pay bill, Card / Cash |
+| Desk | one page: waiting · lanes · side panel | waiting parties; 8 lane cards (free / bowling / booking over, End visit, also mid-game); book a lane for the selected party with a live price; ready-to-pay bill, Card / Cash |
 | Scoring | start a game | names typed in bowling order |
 | Scoring | game in play | whose turn, frame and ball; score sheet (marks + running totals per frame); pins standing |
 | Pinsetter | controller screen | ball and frame, the rack to set, the last report, the rack after this ball |

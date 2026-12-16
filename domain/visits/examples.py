@@ -103,13 +103,12 @@ def a_party_that_stays_past_its_booking_pays_the_extra_started_half_hours(w):
 
 
 @example
-def a_visit_cannot_end_while_a_game_is_being_bowled(w):
-    """The desk waits for the game on the lane to finish before ending the visit."""
+def a_party_can_leave_in_the_middle_of_a_game(w):
+    """The party finishes when it wants: the game stops unfinished and the lane is free."""
     given(alley(Party(1, name="Hansen", lane=Lane(1), **BOOKED)[
         Game(1)[Bowler(1, name="Kari")[Roll(1, standing="7 10")]]]))
     when(User(1).end(Party(1), ended_at=at(17, 50)))
-    then(User(1).output("A game is still being bowled on the lane"))
-    then(Party(1, status="bowling"))
+    then(Party(1, status="finished", amount_due=40000)[Game(1, is_over=False)], Lane(1, is_free=True, game=None))
 
 
 @example

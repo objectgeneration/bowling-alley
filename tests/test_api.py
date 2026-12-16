@@ -54,9 +54,6 @@ def test_a_visit_from_check_in_to_payment_survives_a_restart(log):
     lane = api.post("/api/lanes/3/bowl", json={"standing": [7, 10]}, headers=pinsetter).json()
     assert lane["game"]["standing"] == [7, 10] and lane["game"]["ball"] == 2
 
-    r = api.post(f"/api/parties/{party['id']}/end", json={"ended_at": "2026-12-18T17:30"}, headers=desk)
-    assert (r.status_code, r.json()["detail"]) == (409, "A game is still being bowled on the lane")
-
     for _ in range(11):   # an open 8 in frames 1 to 6
         lane = api.post("/api/lanes/3/bowl", json={"standing": [7, 10]}, headers=pinsetter).json()
     for _ in range(6):   # frames 7 to 9 and three in the tenth

@@ -106,10 +106,10 @@ class Party(Entity):
     @action
     @requires(lambda p, user: is_staff(user), "Only the desk ends a visit")
     @requires(lambda p, user: p.status is bowling, "Only a party on a lane can finish")
-    @requires(lambda p, user: p.lane.game is None, "A game is still being bowled on the lane")
     def end(self, world: World, user: User, ended_at: datetime | None = None) -> None:
-        """The desk ends the visit at the time given: the lane is free for the next party, and
-        the party owes its booked period (more if it stayed longer) and its shoes."""
+        """The desk ends the visit at the time given, also in the middle of a game, which stops
+        unfinished: the lane is free for the next party, and the party owes its booked period
+        (more if it stayed longer) and its shoes."""
         if ended_at is None:
             raise Refused("Say when the visit ended")
         world.update(self, ended_at=ended_at)
