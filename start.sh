@@ -15,7 +15,8 @@ if ! { [ -x .venv/bin/uvicorn ] && supported .venv/bin/python; }; then
     .venv/bin/pip install -r requirements.txt
 fi
 
-if [ ! -d gui/dist ]; then
+# Build the GUI when it is missing or older than its sources, so a pull is never served stale.
+if [ ! -f gui/dist/index.html ] || [ -n "$(find gui/src gui/index.html gui/package.json gui/vite.config.ts -newer gui/dist/index.html -print -quit)" ]; then
     (cd gui && npm install && npm run build)
 fi
 
