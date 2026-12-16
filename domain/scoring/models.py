@@ -147,18 +147,19 @@ class Bowler(Entity):
     @derive
     def marks(self) -> str:
         """The score sheet as the screen shows it, a frame at a time: X a strike, / a spare,
-        - a miss."""
+        - a miss. Only the first ball at a fresh rack is a strike."""
         out = []
         for n, frame in enumerate(self.frames):
-            text, rack_left = "", 10
+            text, rack_left, fresh = "", 10, True
             for k, b in enumerate(frame):
-                if b == 10 and rack_left == 10:
+                if b == 10 and fresh:
                     text += "X"
                 elif b == rack_left and b > 0:
                     text += "/"
                 else:
                     text += "-" if b == 0 else str(b)
-                rack_left = 10 if (rack_left - b == 0) else rack_left - b
+                fresh = rack_left - b == 0
+                rack_left = 10 if fresh else rack_left - b
             out.append(text)
         return " ".join(out)
 

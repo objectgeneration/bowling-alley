@@ -87,6 +87,16 @@ def a_strike_waits_for_the_next_two_balls(w):
 
 
 @example
+def all_ten_on_the_second_ball_is_a_spare(w):
+    """Only the first ball at a full rack is a strike; after a gutter ball, knocking down all ten
+    is a spare."""
+    given(lane_1(Game(1)[Bowler(1, name="Kari")]))
+    when(Device(21).bowl(Lane(1), standing="1 2 3 4 5 6 7 8 9 10"))
+    when(Device(21).bowl(Lane(1), standing=""))
+    then(Bowler(1, marks="-/", totals=[None]))
+
+
+@example
 def a_perfect_game_is_300(w):
     """Twelve strikes: one in each of the first nine frames and three in the tenth, where a
     strike earns a full rack for each extra ball."""
