@@ -48,7 +48,8 @@ game (`Bowler.rack`, `Game.ball`), so the pinsetter app reads them back from the
 | Change bowlers during a game? | no: only between games, when the next game's names are typed | `start_game` |
 | Fouls, handicaps, bumpers? | none for now: plain ten-pin scoring | `domain/scoring` |
 | Staff roles? | desk and manager; a manager also sets the prices and adds lanes | `User.role`, `Alley.edit`, `Alley.add_lane` |
-| Card payments? | the desk records amount and method; the card terminal is separate | `Party.pay` |
+| Card payments? | the desk records amount, method and when it was paid; the card terminal is separate | `Party.pay` |
+| Earnings? | what was paid, per day and per month, by the day it was paid; card and cash together; for the manager | `Alley.earnings_by_day`, `Alley.earnings_by_month` |
 | Live updates? | pushed: every screen holds one event stream, and refetches what it shows after any input that changed something | `/api/events`, `useLive` in `gui/src/api.ts` |
 | Do devices and staff log in? | not yet: a screen names itself in a header (`X-Actor`), unchecked, so run it on a closed alley network only | `app/main.py` |
 
@@ -80,7 +81,7 @@ Sketches (design canvas, private until shared): https://claude.ai/artifact/L2ZEf
 | App | Screen | Shows |
 |---|---|---|
 | Registration | one form, tablet landscape | name to call out, phone, bowlers and shoe pairs as steppers, Check in |
-| Manager | one page | prices (lane per hour, shoes per pair); add a lane |
+| Manager | one page | prices (lane per hour, shoes per pair); add a lane; earnings per day and per month |
 | Desk | one page: waiting · lanes · side panel | waiting parties; 8 lane cards (free / bowling / booking over, End visit only with no game running); book a lane for the selected party with a live price; ready-to-pay bill, Card / Cash |
 | Scoring | start a game | names typed in bowling order |
 | Scoring | game in play | whose turn, frame and ball; score sheet (marks + running totals per frame); pins standing |

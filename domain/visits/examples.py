@@ -81,8 +81,8 @@ def the_party_pays_for_its_booked_half_hours_and_its_shoes(w):
     when(User(1).end(Party(1), ended_at=at(18, 5)))
     then(Party(1, status="finished", half_hours=3, lane_charge=60000, shoe_charge=9000, amount_due=69000),
          Lane(1, is_free=True))
-    when(User(1).pay(Party(1), method="cash"))
-    then(Party(1, status="paid")[Payment(1, amount=69000, method="cash")])
+    when(User(1).pay(Party(1), method="cash", paid_at=at(18, 10)))
+    then(Party(1, status="paid")[Payment(1, amount=69000, method="cash", paid_at=at(18, 10))])
 
 
 @example
@@ -118,3 +118,17 @@ def a_party_still_on_its_lane_cannot_pay(w):
     given(alley(Party(1, name="Hansen", lane=Lane(1), **BOOKED)))
     when(User(1).pay(Party(1)))
     then(User(1).output("A party pays once its visit has ended"))
+
+
+@example
+def the_manager_sees_what_was_paid_each_day_and_each_month(w):
+    """A payment counts on the day it was paid, card and cash together."""
+    given(alley(
+        Party(1, name="Hansen", lane=Lane(1), starts_at=datetime(2026, 11, 30, 17), ends_at=datetime(2026, 11, 30, 18),
+              ended_at=datetime(2026, 11, 30, 18))[Payment(1, amount=40000, paid_at=datetime(2026, 11, 30, 18, 5))],
+        Party(2, name="Berg", lane=Lane(1), starts_at=at(15), ends_at=at(16), ended_at=at(16))[
+            Payment(2, amount=40000, method="cash", paid_at=at(16, 5))],
+        Party(3, name="Lie", lane=Lane(2), shoes=1, **BOOKED, ended_at=at(18))))
+    when(User(1).pay(Party(3), paid_at=at(18, 5)))
+    then(Alley(1, earnings_by_day={"2026-11-30": 40000, "2026-12-18": 83000},
+               earnings_by_month={"2026-11": 40000, "2026-12": 83000}))

@@ -43,5 +43,13 @@ python -m pytest
 python -m object_cases check domain/scoring/models.py
 ```
 
+```bash
+python -m object_cases frames domain/*/examples.py --base origin/main
+```
+
+That draws the examples the branch added or edited, step by step, into `frames/`: `index.html`
+for the reader (published as a private artifact; `--artifact <url>` links it) and
+`behaviour-changes.md` / `.txt` for the PR and the commit message.
+
 ## Version control
 Commit in small green increments; messages state the behaviour, not the mechanics.

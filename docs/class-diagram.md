@@ -22,6 +22,9 @@ direction LR
       name : str?
       price_per_hour : int
       shoe_price : int
+      /payments
+      /earnings_by_day
+      /earnings_by_month
       add_lane()
     }
     class Lane {
@@ -97,6 +100,7 @@ direction LR
     class Payment {
       amount : int
       method : PaymentMethod
+      paid_at : datetime?
     }
   }
   Alley *-- "*" Lane : lanes

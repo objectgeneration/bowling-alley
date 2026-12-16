@@ -35,6 +35,28 @@ class Alley(Entity):
     shoe_price: int = field(0, doc="What one pair of rental shoes costs for a visit, in øre.")
     lanes: Part[Lane] = part(by="alley")
 
+    @derive
+    def payments(self) -> list[Payment]:
+        """Every payment taken at the alley: those of every party ever on its lanes."""
+        return [pay for lane in self.lanes for party in lane.parties for pay in party.payments]
+
+    @derive
+    def earnings_by_day(self) -> dict[str, int]:
+        """What was paid on each day, by the day it was paid ("2026-12-18"), in øre."""
+        return self._earnings("%Y-%m-%d")
+
+    @derive
+    def earnings_by_month(self) -> dict[str, int]:
+        """What was paid in each month, by the month it was paid ("2026-12"), in øre."""
+        return self._earnings("%Y-%m")
+
+    def _earnings(self, period: str) -> dict[str, int]:
+        totals: dict[str, int] = {}
+        for pay in sorted(self.payments, key=lambda p: p.paid_at):
+            key = pay.paid_at.strftime(period)
+            totals[key] = totals.get(key, 0) + pay.amount
+        return totals
+
     edit = guard((lambda a, user: is_manager(user), "Only a manager changes the prices"))
 
     @action

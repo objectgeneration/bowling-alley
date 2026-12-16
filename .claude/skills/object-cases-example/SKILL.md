@@ -51,7 +51,8 @@ domain has — then extend the framework in the same change.
 
 ## Draw it and show it
 
-Draw the examples the change touches (gloser: `EXAMPLES='title|title' npm run frames`; crm:
+Draw the examples the change touches (here: `python -m object_cases frames domain/*/examples.py
+--base origin/main`, or `--only 'title|title'`; gloser: `EXAMPLES='title|title' npm run frames`; crm:
 `python -m tenet markdown --full`). Publish the page as a private artifact and give the
 reader the link with one sentence per example on what changes. The drawing is the proposal: yellow
 is what the example states, red what the app does today. Wait for a go before implementing unless

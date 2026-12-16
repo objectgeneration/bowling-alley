@@ -76,15 +76,26 @@ def check(models: Path, examples: Path | None = None) -> list[str]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="object_cases", description="Check a Object Cases program or print its metamodel.")
+    parser = argparse.ArgumentParser(prog="object_cases", description="Check an Object Cases program, print its metamodel, or draw the examples a branch changed.")
     sub = parser.add_subparsers(dest="command", required=True)
     for name, help_ in (("check", "import the program, report what a reviewer would refuse, run the examples"),
                         ("json", "print the program's metamodel as JSON")):
         p = sub.add_parser(name, help=help_)
         p.add_argument("models", type=Path)
         p.add_argument("--examples", type=Path, default=None)
+    fr = sub.add_parser("frames", help="draw the examples a branch added or edited, stepped, for the PR")
+    fr.add_argument("examples", type=Path, nargs="+", help="examples.py files")
+    fr.add_argument("--base", default="main", help="the branch to compare with (default main)")
+    fr.add_argument("--only", default=None, help="draw these examples instead: titles separated by |")
+    fr.add_argument("--out", type=Path, default=Path("frames"))
+    fr.add_argument("--artifact", default=None, help="the URL the drawing is published at, linked from the text")
     args = parser.parse_args(argv)
     try:
+        if args.command == "frames":
+            from object_cases.frames import frames
+            changes = frames(args.examples, args.base, args.only.split("|") if args.only else None, args.out, args.artifact)
+            print(f"{len(changes.added)} added, {len(changes.edited)} edited, {len(changes.removed)} removed -> {args.out}/")
+            return 0
         if args.command == "json":
             import json
             from object_cases.metamodel import MODEL

@@ -117,9 +117,11 @@ class Party(Entity):
     @action
     @requires(lambda p, user: is_staff(user), "Only the desk takes payment")
     @requires(lambda p, user: p.status is finished, "A party pays once its visit has ended")
-    def pay(self, world: World, user: User, method: PaymentMethod = PaymentMethod.card) -> None:
-        """The party pays what it owes, in one payment."""
-        world.add(Payment(party=self, amount=self.amount_due, method=method))
+    def pay(self, world: World, user: User, method: PaymentMethod = PaymentMethod.card, paid_at: datetime | None = None) -> None:
+        """The party pays what it owes, in one payment, at the time given."""
+        if paid_at is None:
+            raise Refused("Say when the party paid")
+        world.add(Payment(party=self, amount=self.amount_due, method=method, paid_at=paid_at))
 
 
 class Payment(Entity):
@@ -127,6 +129,7 @@ class Payment(Entity):
     party: Ref[Party] = parent()
     amount: int = field(0, doc="In øre: the party's amount due when it paid.")
     method: PaymentMethod = PaymentMethod.card
+    paid_at: datetime | None = field(doc="When the party paid; the day it counts on in the alley's earnings.")
 
 
 import domain.scoring.models  # noqa: E402,F401  Game, resolved by name when wired

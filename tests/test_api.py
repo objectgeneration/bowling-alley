@@ -66,11 +66,13 @@ def test_a_visit_from_check_in_to_payment_survives_a_restart(log):
     assert lane["last_game"]["bowlers"][0]["totals"] == [8, 16, 24, 32, 40, 48, 78, 108, 138, 168]
 
     assert api.post(f"/api/parties/{party['id']}/end", json={"ended_at": "2026-12-18T18:05"}, headers=desk).json()["status"] == "finished"
-    paid = api.post(f"/api/parties/{party['id']}/pay", json={"method": "cash"}, headers=desk).json()
-    assert paid["status"] == "paid" and paid["paid"] == [{"amount": 63000, "method": "cash"}]
+    paid = api.post(f"/api/parties/{party['id']}/pay", json={"method": "cash", "paid_at": "2026-12-18T18:10"}, headers=desk).json()
+    assert paid["status"] == "paid" and paid["paid"] == [{"amount": 63000, "method": "cash", "paid_at": "2026-12-18T18:10:00"}]
+    assert api.get("/api/alley/earnings").json() == {"by_day": {"2026-12-18": 63000}, "by_month": {"2026-12": 63000}}
 
     restarted = client(log)
     assert restarted.get("/api/desk").json() == api.get("/api/desk").json()
+    assert restarted.get("/api/alley/earnings").json() == api.get("/api/alley/earnings").json()
     assert restarted.get("/api/lanes/3").json()["is_free"] is True
 
 

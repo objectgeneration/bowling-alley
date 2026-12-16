@@ -1,12 +1,14 @@
 // The manager's page: the prices every bill is worked out from, and the lanes. The domain
-// refuses both to anyone but a manager (Alley.edit, Alley.add_lane).
+// refuses both to anyone but a manager (Alley.edit, Alley.add_lane). Below them, what was paid
+// per day and per month (Alley.earnings_by_day, Alley.earnings_by_month).
 import { useEffect, useState } from 'react'
-import { Refusal, post, useLive, useActor, type AlleySetup } from '../api'
+import { Refusal, post, useLive, useActor, type AlleySetup, type Earnings } from '../api'
 import { kr } from '../money'
 
 export function Manager() {
   const actor = useActor('manager') as `User ${number}` | null
   const { data, reload } = useLive<AlleySetup>('/api/alley')
+  const earnings = useLive<Earnings>('/api/alley/earnings').data
   const [hour, setHour] = useState('')
   const [shoes, setShoes] = useState('')
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
@@ -38,6 +40,27 @@ export function Manager() {
         <p className="hint">A new lane takes the next number and comes with its scoring screen and pinsetter.</p>
         <button type="button" className="outline" onClick={() => run(() => post('/api/alley/lanes', actor), `Lane ${lanes + 1} added`)}>Add lane {lanes + 1}</button>
       </section>
+      {earnings && <section className="panel">
+        <h2>Earnings</h2>
+        <p className="hint">What was paid, card and cash together, counted on the day it was paid.</p>
+        <div className="row">
+          <Totals title="Per day" totals={earnings.by_day} />
+          <Totals title="Per month" totals={earnings.by_month} />
+        </div>
+      </section>}
     </main>
+  )
+}
+
+function Totals({ title, totals }: { title: string; totals: Record<string, number> }) {
+  const periods = Object.keys(totals).sort().reverse()
+  return (
+    <table className="earnings">
+      <thead><tr><th>{title}</th><th>Paid</th></tr></thead>
+      <tbody>
+        {periods.length === 0 && <tr><td colSpan={2} className="muted">Nothing paid yet</td></tr>}
+        {periods.map((p) => <tr key={p}><td>{p}</td><td>{kr(totals[p])}</td></tr>)}
+      </tbody>
+    </table>
   )
 }
