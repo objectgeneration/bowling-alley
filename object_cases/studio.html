@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Object Cases Studio</title>
+<link rel="icon" href="data:,">
+<!-- One self-contained page, plain JavaScript and inline SVG, no CDN (docs/diagrams.md).
+     Served by `python -m object_cases serve <models.py>`; talks to /api/* on the same server. -->
+<style>
+  :root { --ink:#1f2328; --muted:#6b7280; --line:#d9dee3; --bg:#f6f7f9; --card:#fff; --ok:#1a7f37; --bad:#b42318;
+          --warn:#9a6700; --acc:#0b5cad; --sel:#e7f0fb; --given:#eef2f7; --when:#fff6e0; --then:#e9f7ee; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+  header { display:flex; align-items:center; gap:12px; padding:8px 14px; background:var(--card); border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5; }
+  header h1 { font-size:15px; margin:0 8px 0 0; }
+  header .file { color:var(--muted); font-family:ui-monospace,Menlo,monospace; font-size:12px; }
+  .status { padding:2px 8px; border-radius:10px; font-size:12px; }
+  .status.ok { background:#e9f7ee; color:var(--ok); } .status.bad { background:#fdecea; color:var(--bad); }
+  .spacer { flex:1; }
+  button { font:inherit; font-size:13px; padding:4px 10px; border:1px solid var(--line); background:var(--card); border-radius:6px; cursor:pointer; color:var(--ink); }
+  button:hover:not(:disabled) { border-color:var(--acc); color:var(--acc); }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  button.primary { background:var(--acc); color:#fff; border-color:var(--acc); }
+  button.primary:hover { color:#fff; opacity:.9; }
+  main { display:grid; grid-template-columns: minmax(380px, 46%) minmax(0, 1fr); gap:12px; padding:12px; }
+  main > section { min-width:0; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:10px 12px; margin-bottom:12px; }
+  .card h2 { font-size:13px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin:0 0 8px; }
+  textarea#src { width:100%; height:62vh; font:12.5px/1.4 ui-monospace,Menlo,Consolas,monospace; border:1px solid var(--line); border-radius:6px; padding:8px; resize:vertical; white-space:pre; tab-size:2; }
+  textarea#src.dirty { border-color:var(--warn); }
+  .err { background:#fdecea; color:var(--bad); padding:6px 8px; border-radius:6px; margin-top:6px; font-family:ui-monospace,monospace; font-size:12px; white-space:pre-wrap; }
+  .banner { background:#fff6e0; color:var(--warn); padding:6px 8px; border-radius:6px; margin-top:6px; font-size:12px; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .examples li { list-style:none; display:flex; gap:6px; align-items:center; padding:3px 0; border-top:1px solid #eef0f2; }
+  .examples ul { padding:0; margin:0; }
+  .examples .t { flex:1; }
+  .examples .obj { color:var(--muted); font-size:12px; }
+  .dot { display:inline-block; width:9px; height:9px; border-radius:50%; background:#cfd4da; }
+  .dot.ok { background:var(--ok); } .dot.bad { background:var(--bad); }
+  .tree ul { list-style:none; margin:0; padding-left:16px; } .tree > ul { padding-left:0; }
+  .tree .node { display:inline-block; padding:2px 6px; border-radius:5px; cursor:pointer; font-family:ui-monospace,monospace; font-size:12.5px; }
+  .tree .node:hover { background:var(--bg); } .tree .node.sel { background:var(--sel); color:var(--acc); }
+  .tree .part { color:var(--muted); font-size:11px; margin-left:6px; }
+  .state-badge { display:inline-block; padding:0 6px; border-radius:8px; background:#e7f0fb; color:var(--acc); font-size:11px; margin-left:6px; }
+  table.kv { border-collapse:collapse; width:100%; font-size:12.5px; }
+  table.kv td { padding:2px 6px; border-top:1px solid #eef0f2; vertical-align:top; }
+  table.kv td.k { color:var(--muted); width:38%; font-family:ui-monospace,monospace; }
+  table.kv td.v { font-family:ui-monospace,monospace; }
+  .pin { font-size:11px; padding:0 6px; margin-left:6px; border-radius:10px; }
+  .grid { display:grid; gap:4px 6px; align-items:center; font-size:12.5px; }
+  .grid .hd { color:var(--muted); font-size:11px; text-transform:uppercase; }
+  .grid .role { font-weight:600; }
+  .form { background:var(--bg); border-radius:6px; padding:8px; margin-top:8px; }
+  .form label { display:grid; grid-template-columns: 140px 1fr; gap:6px; align-items:center; margin:3px 0; font-size:12.5px; }
+  .form input, .form select, input.cmd, input.text { font:inherit; font-size:13px; padding:4px 6px; border:1px solid var(--line); border-radius:5px; width:100%; }
+  .transcript ol { margin:0; padding-left:0; list-style:none; }
+  .transcript li { display:flex; gap:8px; padding:3px 6px; border-radius:5px; margin:2px 0; font-family:ui-monospace,monospace; font-size:12px; }
+  .transcript li.given { background:var(--given); } .transcript li.when { background:var(--when); } .transcript li.then { background:var(--then); }
+  .transcript li.bad { outline:1px solid var(--bad); }
+  .transcript .kind { width:44px; color:var(--muted); font-size:11px; text-transform:uppercase; padding-top:2px; }
+  .transcript .msg { color:var(--bad); }
+  .transcript .msg.refused { color:var(--warn); }
+  .transcript .checks { color:var(--muted); }
+  .transcript .checks .ok { color:var(--ok); } .transcript .checks .bad { color:var(--bad); }
+  svg text { font-family: system-ui, sans-serif; }
+  .muted { color:var(--muted); font-size:12px; }
+  ul.legend { margin:4px 0 6px; padding-left:18px; font-size:12px; } ul.legend code { font-size:11px; }
+  .doc { color:var(--muted); font-size:12.5px; margin:4px 0 8px; }
+  .replay li { padding:2px 6px; font-family:ui-monospace,monospace; font-size:12px; }
+  .transcript li.step { cursor:pointer; } .transcript li.step.selstep { outline:2px solid var(--acc); }
+  .transcript .n { width:22px; color:var(--muted); font-size:11px; text-align:right; padding-top:2px; }
+  #objdiagram { overflow:auto; max-height:520px; border:1px solid #eef0f2; border-radius:6px; background:#fafbfc; }
+  .legend-dots span { display:inline-block; width:11px; height:11px; border-radius:3px; margin:0 3px 0 10px; vertical-align:middle; border:1px solid #9aa3ad; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Object Cases Studio</h1>
+  <span class="file" id="file"></span>
+  <span class="status ok" id="status">compiled</span>
+  <span class="spacer"></span>
+  <button id="save" class="primary" title="Write the editor to the file and reload the program">Save source</button>
+  <button id="runall" title="Run every example in a fresh world">Run all examples</button>
+  <a id="downloadlog" href="/log.jsonl" download="run.jsonl" title="The inputs the world received, as a runtime log (JSON lines): load it again with --log"><button>Download log</button></a>
+</header>
+<main>
+  <section>
+    <div class="card examples">
+      <h2>Examples</h2>
+      <div class="row" style="gap:6px;align-items:center">
+        <select id="examples" style="flex:1;font:inherit;font-size:13px"></select>
+        <button id="replaybtn" title="Run in a scratch world and show each step">Replay</button>
+        <button id="adoptbtn" title="Run and carry on from where it ends">Continue from</button>
+      </div>
+      <div id="replay" class="replay"></div>
+    </div>
+    <div class="card">
+      <h2>Source <span class="muted">(the program, the spec and the tests)</span>
+        <select id="srcfile" style="float:right;font:inherit;text-transform:none;letter-spacing:0"><option value="models">models.py</option><option value="examples">examples.py</option></select></h2>
+      <textarea id="src" spellcheck="false"></textarea>
+      <div id="srcmsg"></div>
+    </div>
+  </section>
+  <section>
+    <div class="card">
+      <h2>World <span class="muted">— what exists now</span></h2>
+      <div class="row">
+        <button id="newobj">New object…</button>
+        <button id="reset" title="Empty the world and the transcript">Reset</button>
+        <button id="resetgiven" title="Keep the given objects, drop what happened">Reset to given</button>
+      </div>
+      <div id="newform"></div>
+      <div class="tree" id="tree"></div>
+    </div>
+    <div class="card" id="diagramcard">
+      <h2>Objects <span class="muted" id="diagramtitle" style="text-transform:none;letter-spacing:0">— after the last step</span></h2>
+      <div class="row" style="margin-bottom:6px">
+        <span class="muted legend-dots"><span style="background:#e9f7ee;border-color:#1a7f37"></span>created <span style="background:#fff6e0;border-color:#9a6700"></span>changed <span style="background:#fff"></span>unchanged</span>
+        <span class="spacer"></span>
+        <label style="font-size:12px;color:#6b7280;white-space:nowrap"><input type="checkbox" id="showaudit" onchange="renderDiagram()"> audit</label>
+        <button id="pinchanges" title="Pin what the selected step changed, as then-objects; for a refused step, the output its actor was told">Pin changes of this step</button>
+      </div>
+      <div id="objdiagram"></div>
+    </div>
+    <div class="card" id="detailcard" style="display:none">
+      <h2 id="detailtitle"></h2>
+      <div id="lifecycle"></div>
+      <div id="allowed"></div>
+      <div id="opform"></div>
+      <table class="kv" id="values"></table>
+    </div>
+    <div class="card transcript">
+      <h2>Transcript <span class="muted">— becomes the example</span></h2>
+      <ol id="transcript"></ol>
+      <div class="row" style="margin-top:8px">
+        <input class="cmd" id="cmd" placeholder='Type a step: User(201).send(Order(10), contents="…")   or a fact:   then Order(10, status="sent")   /   then User(201).output("…")' style="flex:1">
+        <button id="run">Run</button>
+      </div>
+      <div class="form" style="margin-top:10px">
+        <label>Example title<input class="text" id="extitle" placeholder="HappyMade receives the Delivery"></label>
+        <label>Prose (optional)<input class="text" id="exdoc" placeholder="What this example shows"></label>
+        <div class="row"><button id="saveex" class="primary">Save as example</button><span class="muted" id="exmsg"></span></div>
+      </div>
+    </div>
+  </section>
+</main>
+<!-- diagram.js: the object diagram, shared with watch.html; studio.py inlines it here -->
+<script>
+'use strict';
+let S = null;            // the last /api/state
+let sel = null;          // "Type:id" of the selected object
+let selStep = null;      // index into S.transcript of the step whose world the diagram shows; null = the last
+let replaySteps = null;  // the entries of a replayed example, when the diagram follows those instead
+let dirty = false;       // the editor differs from the file
+let shownMtime = null;
+let srcFile = 'models';  // which file the editor shows
+const stepText = t => t.replace(/^then\((.*)\)$/, '$1');
+
+const $ = id => document.getElementById(id);
+
+async function api(path, body) {
+  const r = await fetch(path, body ? {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)} : {cache:'no-store'});
+  const data = await r.json();
+  if (!r.ok) throw new Error(data.error || r.statusText);
+  return data;
+}
+
+// ---------------------------------------------------------------- values as example source (Python)
+function typeOfMember(tname, name) { return memberType(S.types, tname, name); }
+function isRef(v) { return v && typeof v === 'object' && v.ref; }
+function refLink(v) {
+  const exists = S.objects.some(o => o.type === v.ref && o.id === v.id);
+  return exists ? '<a href="#" class="reflink" data-k="' + v.ref + ':' + v.id + '">' + esc(v.ref + ' ' + v.id) + '</a>'
+                : esc(v.ref + ' ' + v.id) + ' <span class="muted">(not in the world)</span>';
+}
+
+// ---------------------------------------------------------------- rendering
+function setState(state) {
+  S = state;
+  const keys = Object.keys(S.sources), sel = $('srcfile');   // a package program has a file per aggregate
+  if ([...sel.options].map(o => o.value).join() !== keys.join()) {
+    sel.innerHTML = keys.map(k => '<option value="' + esc(k) + '">' + esc(k.includes('/') ? k : S.files[k].endsWith('__init__.py') ? 'models/__init__.py' : S.files[k].split('/').pop()) + '</option>').join('');
+    if (!keys.includes(srcFile)) { srcFile = 'models'; shownMtime = null; }
+    sel.value = srcFile;
+  }
+  $('file').textContent = S.file;
+  const st = $('status');
+  st.textContent = S.error ? 'compile error' : 'compiled';
+  st.className = 'status ' + (S.error ? 'bad' : 'ok');
+  if (!dirty && S.mtime !== shownMtime) { $('src').value = S.sources[srcFile]; shownMtime = S.mtime; $('srcmsg').innerHTML = ''; }
+  else if (dirty && S.mtime !== shownMtime) { $('srcmsg').innerHTML = '<div class="banner">The file changed on disk while you have unsaved edits. <a href="#" id="reloadsrc">Load the file</a> or Save to overwrite.</div>';
+    $('reloadsrc').onclick = e => { e.preventDefault(); dirty = false; $('src').classList.remove('dirty'); shownMtime = null; setState(S); }; }
+  if (S.error) $('srcmsg').innerHTML = '<div class="err">' + esc((S.error.file || '').split('/').pop()) + ' line ' + S.error.line + ': ' + esc(S.error.message) + '</div>';
+  if (selStep !== null && selStep >= S.transcript.length) selStep = null;
+  renderExamples(); renderTree(); renderDetail(); renderTranscript(); renderDiagram();
+}
+
+function renderExamples() {
+  const cur = $('examples').value;
+  $('examples').innerHTML = S.examples.map((ex, i) => {
+    const r = ex.result;
+    const prefix = r ? (r.ok ? '✓ ' : '✗ ') : '  ';
+    const obj = ex.object ? ' [' + ex.object + ']' : '';
+    return '<option value="' + i + '" title="' + (r ? esc(r.failures.join('\n') || 'passes') : 'not run') + '">' + esc(prefix + ex.title + obj) + '</option>';
+  }).join('');
+  if (S.examples.some((_, i) => String(i) === cur)) $('examples').value = cur;
+  $('replaybtn').onclick = () => { const i = +$('examples').value; if (S.examples[i]) replayExample(i, false); };
+  $('adoptbtn').onclick = () => { const i = +$('examples').value; if (S.examples[i]) replayExample(i, true); };
+}
+
+async function replayExample(i, adopt) {
+  const ex = S.examples[i];
+  const data = await api('/api/example/run', {title: ex.title, adopt});
+  const res = data.result;
+  const flat = []; res.steps.forEach(s => s.items.forEach(it => flat.push(Object.assign({}, it, {kind: s.kind}))));
+  $('replay').innerHTML = '<h2>' + esc(ex.title) + ' — ' + (res.ok ? '<span style="color:var(--ok)">passes</span>' : '<span style="color:var(--bad)">fails</span>') + '</h2>' +
+    (ex.doc ? '<div class="doc">' + esc(ex.doc) + '</div>' : '') +
+    '<ol class="transcript" style="padding:0">' + flat.map((it, i) => itemHtml(it, i, !adopt && i === flat.length - 1)).join('') + '</ol>';
+  const cumChanged = {};
+  flat.filter(e => e.kind === 'when').forEach(e => {
+    Object.entries(e.changed || {}).forEach(([k, v]) => {
+      if (!cumChanged[k]) cumChanged[k] = v;
+      else if (cumChanged[k].kind === 'updated' && v.kind === 'updated')
+        cumChanged[k] = {kind: 'updated', names: [...new Set([...cumChanged[k].names, ...v.names])]};
+    });
+  });
+  document.querySelectorAll('#replay li.step').forEach(li => li.onclick = () => {
+    const idx = +li.dataset.i;
+    const entry = flat[idx];
+    let changed = {};
+    if (entry.kind === 'when') {
+      flat.slice(0, idx + 1).filter(e => e.kind === 'when').forEach(e => {
+        Object.entries(e.changed || {}).forEach(([k, v]) => {
+          if (!changed[k]) changed[k] = v;
+          else if (changed[k].kind === 'updated' && v.kind === 'updated')
+            changed[k] = {kind: 'updated', names: [...new Set([...changed[k].names, ...v.names])]};
+        });
+      });
+    } else if (entry.kind === 'then') {
+      changed = cumChanged;
+    }
+    replaySteps = {title: ex.title, entry: {...entry, changed}};
+    document.querySelectorAll('#replay li.step').forEach(x => x.classList.toggle('selstep', x === li));
+    renderTranscript(); renderDiagram();
+  });
+  if (adopt) { replaySteps = null; selStep = null; sel = null; }
+  else if (flat.length > 0) {
+    replaySteps = {title: ex.title, entry: {...flat[flat.length - 1], changed: cumChanged}};
+  }
+  setState(data.state);
+}
+
+function renderTree() {
+  const objs = S.objects; const byKey = {}; objs.forEach(o => byKey[o.type + ':' + o.id] = o);
+  const childOf = {}; objs.forEach(o => { if (o.parent && o.parent.id !== null && byKey[o.parent.type + ':' + o.parent.id]) (childOf[o.parent.type + ':' + o.parent.id] = childOf[o.parent.type + ':' + o.parent.id] || []).push(o); });
+  const roots = objs.filter(o => !(o.parent && o.parent.id !== null && byKey[o.parent.type + ':' + o.parent.id]));
+  const node = o => {
+    const k = o.type + ':' + o.id;
+    const lc = o.lifecycle ? '<span class="state-badge">' + esc(o.lifecycle.state) + '</span>' : '';
+    const kids = (childOf[k] || []);
+    return '<li><span class="node' + (sel === k ? ' sel' : '') + '" data-k="' + k + '">' + esc(o.type) + ' ' + o.id + '</span>' + lc +
+      (kids.length ? '<ul>' + kids.map(node).join('') + '</ul>' : '') + '</li>';
+  };
+  $('tree').innerHTML = objs.length ? '<ul>' + roots.map(node).join('') + '</ul>' : '<div class="muted">Nothing yet. Add objects with “New object…”, type a step below, or “Continue from” an example.</div>';
+  document.querySelectorAll('.tree .node').forEach(n => n.onclick = () => { sel = n.dataset.k; renderTree(); renderDetail(); });
+}
+
+function selected() { return sel ? S.objects.find(o => o.type + ':' + o.id === sel) : null; }
+
+function renderDetail() {
+  const o = selected(); const card = $('detailcard');
+  if (!o) { card.style.display = 'none'; return; }
+  card.style.display = '';
+  const t = S.types[o.type];
+  $('detailtitle').innerHTML = esc(o.type) + ' ' + o.id + ' <span class="muted" style="text-transform:none;letter-spacing:0">' + esc(t.doc) + '</span>';
+  $('lifecycle').innerHTML = t.lifecycle ? lifecycleSvg(t.lifecycle, o.lifecycle.state, o.lifecycle.stage) : '';
+  renderAllowed(o, t);
+  $('opform').innerHTML = '';
+  const rows = [];
+  for (const f of t.fields) rows.push([f.name, o.fields[f.name], f.type, f.doc]);
+  if (o.lifecycle) { rows.push([t.lifecycle.name, o.lifecycle.state, t.lifecycle.enum, 'lifecycle']); if (o.lifecycle.stage !== undefined) rows.push(['stage', o.lifecycle.stage, t.lifecycle.enum, 'stage before any exit']); }
+  for (const r of t.rules) if (!r.params.length) rows.push([r.name, o.derived[r.name], r.type, (r.kind === 'derive' ? 'derive' : 'rule') + ': ' + r.doc]);
+  $('values').innerHTML = rows.map(([k, v, type, doc]) =>
+    '<tr><td class="k" title="' + esc(doc || '') + '">' + esc(k) + (isRef(v) || S.types[type] ? ' <span class="muted">→</span>' : '') + '</td><td class="v">' + (isRef(v) ? refLink(v) : esc(tv(v, type))) +
+    '<button class="pin" data-k="' + esc(k) + '" data-t="' + esc(type || '') + '" title="Pin as a fact: ' + esc('then(' + o.type + '(' + o.id + ', ' + k + '=' + tv(v, type) + '))') + '">pin</button></td></tr>').join('');
+  document.querySelectorAll('#values .pin').forEach(b => b.onclick = () => {
+    const v = rows.find(r => r[0] === b.dataset.k)[1];
+    runStep('then(' + o.type + '(' + o.id + ', ' + b.dataset.k + '=' + tv(v, b.dataset.t) + '))');
+  });
+  document.querySelectorAll('#values .reflink').forEach(a => a.onclick = e => { e.preventDefault(); sel = a.dataset.k; renderTree(); renderDetail(); });
+}
+
+function actorLabel(key) {
+  // "User 201" plus what makes them who they are: the fields that are set, besides id/name
+  const [type, id] = key.split(' '); const a = S.objects.find(o => o.type === type && o.id === +id);
+  if (!a) return key;
+  const who = Object.entries(a.fields).filter(([k, v]) => !['id', 'name', 'email'].includes(k) && v !== null && v !== false).map(([k, v]) => k + (isRef(v) ? ' → ' + tv(v) : '=' + v)).join(', ');
+  return key + (a.fields.name ? ' ' + a.fields.name : '') + (who ? ' <span class="muted">(' + esc(who) + ')</span>' : '');
+}
+
+function renderAllowed(o, t) {
+  const actors = S.actors; const ops = []; actors.forEach(a => Object.keys(o.allowed[a] || {}).forEach(op => { if (!ops.includes(op)) ops.push(op); }));
+  if (!S.actor) { $('allowed').innerHTML = '<div class="muted">No actor: annotate the <code>user</code> parameter of an action (<code>user: User</code>) to act as someone.</div>'; return; }
+  if (!actors.length) { $('allowed').innerHTML = '<div class="muted">No ' + esc(S.actor) + ' in the world yet: add one with “New object…” to see who may do what.</div>'; return; }
+  if (!ops.length) { $('allowed').innerHTML = ''; return; }
+  let html = '<div class="grid" style="grid-template-columns: minmax(120px, auto) repeat(' + ops.length + ', auto) 1fr"><div class="hd">who may</div>' +
+    ops.map(op => '<div class="hd">' + esc(op) + '</div>').join('') + '<div></div>';
+  for (const a of actors) {
+    html += '<div class="role">' + actorLabel(a) + '</div>';
+    for (const op of ops) {
+      const why = (o.allowed[a] || {})[op];
+      html += '<div><button class="op" data-a="' + esc(a) + '" data-op="' + op + '"' + (why === null ? '' : ' disabled') + ' title="' + esc(why === null ? 'allowed now' : why) + '">' + esc(op) + '</button></div>';
+    }
+    html += '<div></div>';
+  }
+  $('allowed').innerHTML = html + '</div>';
+  document.querySelectorAll('#allowed .op').forEach(b => b.onclick = () => opForm(o, t, b.dataset.a, b.dataset.op));
+}
+
+function pyActor(key) { const [type, id] = key.split(' '); return type + '(' + id + ')'; }
+function opForm(o, t, actor, op) {
+  const target = o.type + '(' + o.id;
+  const head = pyActor(actor) + '.' + op + '(' + target;
+  const stepOf = parts => op === 'edit' ? head + (parts.length ? ', ' + parts.join(', ') : '') + '))'
+                                        : head + ')' + (parts.length ? ', ' + parts.join(', ') : '') + ')';
+  if (op === 'archive') return runStep(head + '))');
+  let fields;
+  if (op === 'edit') fields = t.fields.filter(f => f.name !== 'id').map(f => ({name: f.name, type: f.type, values: f.values, ref: f.ref, current: o.fields[f.name]}));
+  else { const a = t.actions.find(a => a.name === op); fields = a.params.map(p => ({name: p.name, type: p.type, values: p.values, ref: S.types[p.type] ? p.type : null, current: null})); }
+  if (!fields.length) return runStep(stepOf([]));
+  $('opform').innerHTML = '<div class="form"><b>' + esc(stepOf([]).replace(/\)\)?$/, '…)')) + '</b>' + fields.map(f => fieldInput(f)).join('') +
+    '<div class="row" style="margin-top:6px"><button id="opgo" class="primary">Run</button><button id="opcancel">Cancel</button></div></div>';
+  $('opcancel').onclick = () => $('opform').innerHTML = '';
+  $('opgo').onclick = () => {
+    const parts = [];
+    for (const f of fields) {
+      const el = document.querySelector('#opform [name="' + f.name + '"]'); const raw = el.value;
+      if (op === 'edit' && (raw === String(f.current) || raw === JSON.stringify(f.current === undefined ? null : f.current))) continue;   // unchanged
+      if (op === 'edit' && f.ref && raw === tv(f.current)) continue;                                        // unchanged reference
+      if (raw === '' ) continue;
+      parts.push(f.name + '=' + literal(raw, f.type));
+    }
+    runStep(stepOf(parts));
+    $('opform').innerHTML = '';
+  };
+}
+
+function fieldInput(f) {
+  const cur = f.current === undefined || f.current === null ? '' : (typeof f.current === 'string' ? f.current : JSON.stringify(f.current));
+  let input;
+  if (f.ref) {
+    // a reference: pick one of the objects of that type that exist in the world
+    const candidates = S.objects.filter(o => o.type === f.ref).map(o => o.type + '(' + o.id + ')');
+    const curText = f.current ? tv(f.current) : '';
+    input = '<select name="' + f.name + '"><option value="">(unchanged)</option>' +
+      candidates.map(c => '<option' + (c === curText ? ' selected' : '') + '>' + esc(c) + '</option>').join('') + '<option value="None">None</option></select>';
+    return '<label>' + esc(f.name) + ' <span class="muted">→ ' + esc(f.ref) + '</span>' + input + '</label>';
+  }
+  if (f.values) input = '<select name="' + f.name + '"><option value="">(unchanged)</option>' + f.values.map(v => '<option' + (f.current === v ? ' selected' : '') + '>' + esc(v) + '</option>').join('') + '</select>';
+  else if (f.type === 'bool') input = '<select name="' + f.name + '"><option value="">(unchanged)</option><option' + (f.current === true ? ' selected' : '') + '>True</option><option' + (f.current === false ? ' selected' : '') + '>False</option></select>';
+  else input = '<input name="' + f.name + '" value="' + esc(cur) + '" placeholder="' + esc(f.type) + '">';
+  return '<label>' + esc(f.name) + ' <span class="muted">' + esc(f.type) + '</span>' + input + '</label>';
+}
+function literal(raw, type) {
+  if (raw === 'None') return 'None';
+  if (type === 'bool' || S.types[type]) return raw;                      // True / False, or a reference `Customer(42)`
+  if (['int', 'float'].includes(type)) return raw;
+  return JSON.stringify(raw);                                            // text, a date, an enum value
+}
+
+function lifecycleSvg(lc, current, stage) {
+  const W = 128, H = 34, GX = 46, X0 = 36, Y0 = 34, Y1 = 118;
+  const prog = lc.progression; const exits = lc.exits.map(e => e.state);
+  const pos = {}; prog.forEach((s, i) => pos[s] = {x: X0 + i * (W + GX), y: Y0});
+  exits.forEach((s, i) => { const srcs = lc.transitions.filter(t => t.target === s).flatMap(t => t.sources).map(x => pos[x]).filter(Boolean);
+    const cx = srcs.length ? srcs.reduce((a, p) => a + p.x, 0) / srcs.length : X0; pos[s] = {x: cx + i * (W + GX), y: Y1}; });
+  const width = X0 + prog.length * (W + GX) + 10, height = exits.length ? Y1 + H + 16 : Y0 + H + 16;
+  const next = lc.transitions.filter(t => t.sources.includes(current)).map(t => t.target);
+  let out = '<svg viewBox="0 0 ' + width + ' ' + height + '" width="100%" style="max-width:' + width + 'px;display:block">' +
+    '<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>' +
+    '<circle cx="' + (X0 - 18) + '" cy="' + (Y0 + H / 2) + '" r="5" fill="#1f2328"/><line x1="' + (X0 - 13) + '" y1="' + (Y0 + H / 2) + '" x2="' + (X0 - 1) + '" y2="' + (Y0 + H / 2) + '" stroke="#6b7280" marker-end="url(#arr)"/>';
+  for (const t of lc.transitions) for (const s of t.sources) {
+    const a = pos[s], b = pos[t.target]; if (!a || !b) continue;
+    const label = t.doc || t.guard; const isExit = exits.includes(t.target);
+    if (isExit) {
+      const x1 = a.x + W / 2, y1 = a.y + H, x2 = b.x + W / 2, y2 = b.y;
+      out += '<path d="M' + x1 + ',' + y1 + ' C' + x1 + ',' + (y1 + 30) + ' ' + x2 + ',' + (y2 - 30) + ' ' + x2 + ',' + y2 + '" fill="none" stroke="#9aa3ad" stroke-dasharray="4 3" marker-end="url(#arr)"><title>' + esc(s + ' → ' + t.target + ': ' + label + ' (when ' + t.guard + ')') + '</title></path>';
+    } else {
+      const adjacent = b.x - a.x === W + GX;
+      const x1 = a.x + W, y1 = a.y + H / 2, x2 = b.x, y2 = b.y + H / 2;
+      if (adjacent) out += '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + (x2 - 1) + '" y2="' + y2 + '" stroke="#6b7280" marker-end="url(#arr)"><title>' + esc(label + ' (when ' + t.guard + ')') + '</title></line>';
+      else out += '<path d="M' + (a.x + W / 2) + ',' + a.y + ' C' + (a.x + W / 2) + ',' + (a.y - 40) + ' ' + (b.x + W / 2) + ',' + (b.y - 40) + ' ' + (b.x + W / 2) + ',' + (b.y - 1) + '" fill="none" stroke="#6b7280" marker-end="url(#arr)"><title>' + esc(label) + '</title></path>';
+    }
+  }
+  for (const s of Object.keys(pos)) {
+    const p = pos[s]; const isCur = s === current, isStage = s === stage && !isCur, isNext = next.includes(s), isExit = exits.includes(s);
+    const fill = isCur ? '#0b5cad' : isStage ? '#dbe7f6' : '#fff', stroke = isCur ? '#0b5cad' : isNext ? '#0b5cad' : '#9aa3ad';
+    out += '<g><rect x="' + p.x + '" y="' + p.y + '" width="' + W + '" height="' + H + '" rx="' + (isExit ? 17 : 6) + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + (isCur || isNext ? 2 : 1) + '"' + (isNext && !isCur ? ' stroke-dasharray="5 3"' : '') + '/>' +
+      '<text x="' + (p.x + W / 2) + '" y="' + (p.y + H / 2 + 4) + '" font-size="12.5" text-anchor="middle" fill="' + (isCur ? '#fff' : '#1f2328') + '"' + (isCur ? ' font-weight="600"' : '') + '>' + esc(s) + '</text>' +
+      '<title>' + esc(s + ': ' + (lc.states[s] || '') + (isCur ? ' (now)' : isNext ? ' (can become)' : '')) + '</title></g>';
+  }
+  const legend = lc.transitions.map(t => '<li><b>' + esc(t.sources.join(', ') + ' → ' + t.target) + '</b>' + (t.doc ? ': ' + esc(t.doc) : '') + ' <span class="muted">when <code>' + esc(t.guard) + '</code></span></li>').join('') +
+    lc.exits.map(e => '<li><b>' + esc(e.state) + '</b> leaves the flow' + (e.doc ? ': ' + esc(e.doc) : '') + '</li>').join('');
+  return out + '</svg><ul class="legend">' + legend + '</ul><div class="muted">' + esc(lc.doc) + '</div>';
+}
+
+function itemHtml(e, i, selected) {
+  const checks = (e.checks || []).filter(c => !c.ok).map(c => '<span class="bad">' + esc(c.name) + ' ✗ is ' + esc(JSON.stringify(c.actual)) + '</span>').join(' · ');
+  return '<li class="step ' + e.kind + (e.ok ? '' : ' bad') + (selected ? ' selstep' : '') + '" data-i="' + i + '" title="Show the objects after this step">' +
+    '<span class="n">' + (i + 1) + '</span><span class="kind">' + e.kind + (e.origin === 'log' ? ' <span title="from the runtime log">⎘</span>' : '') + '</span><span>' + esc(stepText(e.text)) +
+    (e.message ? ' <span class="msg' + (e.refused ? ' refused' : '') + '">' + (e.refused ? '⛔ ' : '') + esc(e.message) + '</span>' : '') +
+    (checks ? ' <span class="checks">' + checks + '</span>' : '') + '</span></li>';
+}
+function renderTranscript() {
+  const last = S.transcript.length - 1;
+  const cur = selStep === null ? last : selStep;
+  $('transcript').innerHTML = S.transcript.map((e, i) => itemHtml(e, i, replaySteps === null && i === cur)).join('') || '<li class="muted" style="font-family:inherit">Nothing has happened yet.</li>';
+  document.querySelectorAll('#transcript li.step').forEach(li => li.onclick = () => { replaySteps = null; selStep = +li.dataset.i === last ? null : +li.dataset.i; renderTranscript(); renderDiagram(); });
+}
+
+// ---------------------------------------------------------------- the object diagram of a step
+function currentStep() {
+  if (replaySteps !== null) return replaySteps.entry;
+  if (!S.transcript.length) return null;
+  return S.transcript[selStep === null ? S.transcript.length - 1 : selStep];
+}
+function renderDiagram() {
+  const e = currentStep();
+  if (!e) { $('diagramtitle').textContent = '— nothing yet'; $('objdiagram').innerHTML = '<div class="muted" style="padding:10px">Objects appear here as the steps build them.</div>'; $('pinchanges').disabled = true; return; }
+  const where = replaySteps !== null ? 'in “' + replaySteps.title + '”, after: ' : 'after step ' + ((selStep === null ? S.transcript.length - 1 : selStep) + 1) + ': ';
+  $('diagramtitle').textContent = '— ' + where + stepText(e.text);
+  $('pinchanges').disabled = replaySteps !== null || !(Object.keys(e.changed || {}).length || (e.refused && !e.stated));
+  $('objdiagram').innerHTML = objectDiagramSvg(e.snapshot || [], e.changed || {}, S.types, {showAudit: $('showaudit') && $('showaudit').checked});
+  document.querySelectorAll('#objdiagram .objbox').forEach(g => g.onclick = () => { sel = g.dataset.k; renderTree(); renderDetail(); });
+}
+
+// ---------------------------------------------------------------- actions
+async function refresh() { try { setState(await api('/api/state')); } catch (e) { $('status').textContent = 'server unreachable'; $('status').className = 'status bad'; } }
+async function runStep(text) {
+  if (!text.trim()) return;
+  try { const data = await api('/api/step', {text}); selStep = null; replaySteps = null; setState(data.state); $('cmd').value = ''; }
+  catch (e) { alert(e.message); }
+}
+$('run').onclick = () => runStep($('cmd').value);
+$('pinchanges').onclick = async () => {
+  const i = selStep === null ? S.transcript.length - 1 : selStep;
+  try { const d = await api('/api/pin_changes', {step: i}); selStep = null; setState(d.state); } catch (e) { alert(e.message); }
+};
+$('cmd').addEventListener('keydown', e => { if (e.key === 'Enter') runStep($('cmd').value); });
+$('src').addEventListener('input', () => { dirty = true; $('src').classList.add('dirty'); });
+$('srcfile').onchange = () => {
+  if (dirty && !confirm('Discard the unsaved edits to ' + (srcFile.endsWith('.py') ? srcFile : srcFile + '.py') + '?')) { $('srcfile').value = srcFile; return; }
+  srcFile = $('srcfile').value; dirty = false; $('src').classList.remove('dirty'); shownMtime = null; setState(S);
+};
+$('save').onclick = async () => {
+  const data = await api('/api/source', {file: srcFile, text: $('src').value});
+  dirty = false; $('src').classList.remove('dirty'); shownMtime = null; setState(data.state);
+  if (data.error) { const ta = $('src'); const lines = ta.value.split('\n'); const pos = lines.slice(0, data.error.line - 1).join('\n').length + 1; ta.focus(); ta.setSelectionRange(pos, pos + (lines[data.error.line - 1] || '').length); }
+};
+$('runall').onclick = async () => { const d = await api('/api/examples/run', {}); setState(d.state); };
+$('reset').onclick = async () => { sel = null; selStep = null; replaySteps = null; setState((await api('/api/reset', {})).state); };
+$('resetgiven').onclick = async () => { sel = null; selStep = null; replaySteps = null; setState((await api('/api/reset', {keep_given: true})).state); };
+$('saveex').onclick = async () => {
+  const title = $('extitle').value.trim(); if (!title) { $('exmsg').textContent = 'Give the example a title.'; return; }
+  try { const d = await api('/api/example/save', {title, doc: $('exdoc').value.trim()}); dirty = false; shownMtime = null; setState(d.state);
+    $('exmsg').textContent = 'Saved as an example of ' + d.owner + ' in ' + S.files.examples; $('extitle').value = ''; $('exdoc').value = '';
+  } catch (e) { $('exmsg').textContent = e.message; }
+};
+$('newobj').onclick = () => {
+  const types = Object.keys(S.types);
+  const form = () => {
+    const tname = $('nf-type').value; const t = S.types[tname];
+    const ids = S.objects.filter(o => o.type === tname).map(o => o.id); const nextId = ids.length ? Math.max(...ids) + 1 : 1;
+    $('nf-fields').innerHTML = '<label>id<input name="id" value="' + nextId + '"></label>' + t.fields.filter(f => f.name !== 'id').map(f => fieldInput({name: f.name, type: f.type, values: f.values, ref: f.ref, current: null})).join('');
+  };
+  $('newform').innerHTML = '<div class="form"><label>type<select id="nf-type">' + types.map(t => '<option>' + t + '</option>').join('') + '</select></label>' +
+    '<label>by<select id="nf-role"><option value="">(nobody: a given object)</option>' + S.actors.map(a => '<option>' + esc(a) + '</option>').join('') + '</select></label>' +
+    '<div id="nf-fields"></div><div class="row" style="margin-top:6px"><button id="nf-go" class="primary">Add</button><button id="nf-cancel">Cancel</button></div></div>';
+  $('nf-type').onchange = form; form();
+  $('nf-cancel').onclick = () => $('newform').innerHTML = '';
+  $('nf-go').onclick = () => {
+    const tname = $('nf-type').value, role = $('nf-role').value, t = S.types[tname];
+    const id = document.querySelector('#nf-fields [name="id"]').value; const parts = [];
+    for (const f of t.fields) { if (f.name === 'id') continue; const el = document.querySelector('#nf-fields [name="' + f.name + '"]'); if (!el || el.value === '') continue; parts.push(f.name + '=' + literal(el.value, f.type)); }
+    const lit = tname + '(' + id + (parts.length ? ', ' + parts.join(', ') : '') + ')';
+    const text = role ? pyActor(role) + '.create(' + lit + ')' : lit;
+    runStep(text); $('newform').innerHTML = ''; sel = tname + ':' + id;
+  };
+};
+refresh();
+setInterval(refresh, 2000);
+</script>
+</body>
+</html>
