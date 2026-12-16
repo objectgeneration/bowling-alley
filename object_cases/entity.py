@@ -1,5 +1,5 @@
 """The library a Object Cases program is written with: plain Python classes with a few conventions
-the runner, the Markdown page and the Studio read.
+the runner and the metamodel read.
 
 An entity is a dataclass subclassing ``Entity``. Its first field is ``id``, so ``Customer(42,
 name="Design AS")`` is an ordinary construction and also how an example names an object. A
@@ -42,7 +42,7 @@ def _own_annotations(cls: type) -> dict[str, Any]:
 # ---------------------------------------------------------------------------- field helpers
 
 def field(default: Any = MISSING, *, doc: str = "", default_factory: Any = MISSING) -> Any:
-    """A plain field with a description shown in the spec page and the Studio."""
+    """A plain field with a description shown in the metamodel."""
     kw: dict[str, Any] = {"metadata": {"doc": doc}}
     if default_factory is not MISSING:
         kw["default_factory"] = default_factory

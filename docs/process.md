@@ -43,11 +43,5 @@ python -m pytest
 python -m object_cases check domain/scoring/models.py
 ```
 
-```bash
-python -m object_cases serve domain/scoring/models.py
-```
-
-The last opens Object Cases Studio, to click through a World in the browser.
-
 ## Version control
 Commit in small green increments; messages state the behaviour, not the mechanics.

@@ -1,7 +1,7 @@
 # Claude Instructions
 
 **[docs/process.md](docs/process.md) is the source of truth for how we build this system.** The
-apps and open questions: [docs/apps.md](docs/apps.md). Architecture follows `objectgeneration/crm`.
+apps and open questions: [docs/apps.md](docs/apps.md). Architecture follows `objectgeneration/crm`. Class diagram: [docs/class-diagram.md](docs/class-diagram.md).
 
 ## Skills
 

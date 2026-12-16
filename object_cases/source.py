@@ -1,4 +1,4 @@
-"""Reading a program's Python as text for the page and the Studio: docstrings, the source of a
+"""Reading a program's Python as text for the metamodel: docstrings, the source of a
 lambda or a function body, enum member comments, and type annotations as names."""
 from __future__ import annotations
 
