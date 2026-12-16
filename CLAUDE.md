@@ -39,10 +39,10 @@ show their refusals.
 1. Write a failing example; run it — it must fail.
 2. Implement in the domain until it passes.
 3. Run the full suite (`python -m pytest`) and `python -m object_cases check` on changed models.
-4. Commit only when told.
+4. Commit and push.
 
 ### Version control
-Never commit or push unless told. Commit in small, green increments; messages state the behaviour
+Commit and push without asking, then ask the user whether to create a PR. Commit in small, green increments; messages state the behaviour
 or fix, not the mechanics.
 
 ## Ambiguous words
