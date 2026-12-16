@@ -58,6 +58,20 @@ game (`Bowler.rack`, `Game.ball`), so the pinsetter app reads them back from the
 |---|---|---|
 | 1 | How does the real pinsetter talk to us (make/model, protocol, foul line, reset button)? | a tap screen at the lane reports the standing pins after each ball |
 | 2 | May a manager take a lane out of service, or rename/renumber one? | no: a manager can only add a lane |
+| 3 | How does an unfinished game end (the party leaves mid-game, or types names and never bowls)? | `Party.end` is refused while a game runs and a game cannot be abandoned, so the desk cannot end the visit |
+| 4 | Can a waiting party that leaves before getting a lane be cancelled, and by whom? | no: it stays waiting |
+| 5 | May a party start a game after its booking has ended? | yes |
+| 6 | Must a booking start now (walk-ins only)? | no: a later start is accepted, and the lane is held and the party counts as bowling from booking |
+| 7 | May a visit end before it started, or at a time in the future? | yes: `ended_at` is not checked |
+| 8 | Are negative shoe counts and prices refused? | no: a bill can be negative |
+| 9 | Should shoes ≤ size, or the number of names typed = size, be checked? | no: `size` is not used after check-in |
+| 10 | Which price applies when prices change: the one when the lane was booked, when the visit ended, or when the party pays? | when the party pays |
+| 11 | Who may correct a party's name, phone, size or shoes, and until when? | no one: no rule allows it |
+| 12 | Must a party check in with a name? | no: a name is optional |
+| 13 | Who may create or change each object directly, outside the actions? | only `Alley.edit` and `Party.create` are restricted; any actor, a pinsetter included, can create or change `Party`, `Lane`, `Device`, `User`, `Game`, `Bowler`, `Roll` or `Payment` |
+| 14 | Is overtime part of the pricing rule? The Decided row "How is a visit priced?" says "booked period"; the row "What lane time is charged?" adds started half hours past it | overtime is charged (`Party.half_hours`) |
+| 15 | Does the Desk show a card for every lane? The Screens table says 8 lane cards, but a manager can add lanes | the Screens table says 8 |
+| 16 | May the alley have more than one registration tablet? | `config/alley.json` sets `registration_tablets`; no spec covers more than one |
 
 ## Screens
 
