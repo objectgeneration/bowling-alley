@@ -2,15 +2,17 @@
 ``X-Actor: User 1``) and runs one domain action; a refusal is a 409 carrying the domain's
 message. Reads are the views in app/views.py. See docs/apps.md.
 
-Run: ``uvicorn app.main:create_app --factory``."""
+Run: ``uvicorn app.main:create_app --factory --timeout-graceful-shutdown 3`` (the open
+event streams would otherwise hold a shutdown forever)."""
 from __future__ import annotations
 
+import asyncio
 import os
 from datetime import datetime
 from pathlib import Path
 
 from fastapi import FastAPI, Header, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -111,6 +113,32 @@ def create_app(log_path: Path | None = None, config_path: Path | None = None) ->
             return {"half_hours": draft.half_hours, "lane_charge": draft.lane_charge,
                     "shoe_charge": draft.shoe_charge, "amount_due": draft.amount_due}
         return store.read(view)
+
+    @api.get("/api/events")
+    async def events():
+        """Server-sent events: the store's version now, then again after every input that changed
+        it, so a screen refetches what it shows; a comment every 15 s keeps the line open."""
+        loop = asyncio.get_running_loop()
+        changed = asyncio.Event()
+        def wake():
+            loop.call_soon_threadsafe(changed.set)
+
+        async def stream():
+            store.listeners.add(wake)
+            try:
+                yield f"data: {store.version}\n\n"
+                while True:
+                    try:
+                        await asyncio.wait_for(changed.wait(), 15)
+                    except asyncio.TimeoutError:
+                        yield ": still here\n\n"
+                        continue
+                    changed.clear()
+                    yield f"data: {store.version}\n\n"
+            finally:
+                store.listeners.discard(wake)
+        return StreamingResponse(stream(), media_type="text/event-stream",
+                                 headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
     # ------------------------------------------------------------------ writes
     @api.post("/api/parties", status_code=201)

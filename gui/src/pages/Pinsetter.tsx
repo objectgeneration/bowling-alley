@@ -3,12 +3,12 @@
 // then Report). The real machine would report the same thing through the same call; how it
 // talks to us is an open question (docs/apps.md).
 import { useEffect, useState } from 'react'
-import { Refusal, post, usePoll, useActor, type Lane } from '../api'
+import { Refusal, post, useLive, useActor, type Lane } from '../api'
 import { PinRack } from '../components/PinRack'
 
 export function Pinsetter({ number }: { number: number }) {
   const actor = useActor('pinsetter', number) as `Device ${number}` | null
-  const { data: lane, reload } = usePoll<Lane>(`/api/lanes/${number}`, 700)
+  const { data: lane, reload } = useLive<Lane>(`/api/lanes/${number}`)
   const game = lane?.game ?? null
   const set = game?.standing ?? []
   const key = game ? `${game.id}.${game.up}.${game.frame}.${game.ball}` : 'none'

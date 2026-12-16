@@ -2,7 +2,7 @@
 // while a game runs it shows whose turn it is, the score sheet and the pins standing, kept
 // fresh as the pinsetter reports each ball.
 import { useState } from 'react'
-import { Refusal, post, usePoll, useActor, type Lane } from '../api'
+import { Refusal, post, useLive, useActor, type Lane } from '../api'
 import { hhmm } from '../money'
 import { PinRack } from '../components/PinRack'
 import { ScoreSheet } from '../components/ScoreSheet'
@@ -41,7 +41,7 @@ function StartGame({ lane, actor, onDone, again }: { lane: Lane; actor: `Device 
 
 export function Scoring({ number }: { number: number }) {
   const actor = useActor('scoring', number) as `Device ${number}` | null
-  const { data: lane, reload } = usePoll<Lane>(`/api/lanes/${number}`, 700)
+  const { data: lane, reload } = useLive<Lane>(`/api/lanes/${number}`)
   const [newGame, setNewGame] = useState(false)
   if (!lane || !actor) return <div className="screen"><p className="loading">Loading…</p></div>
 

@@ -38,8 +38,26 @@ export async function post<T>(path: string, actor: Actor, body?: unknown): Promi
   return data
 }
 
-/** A read kept fresh: fetched now, again every `ms`, and on `reload()` after a write. */
-export function usePoll<T>(path: string | null, ms = 1000): { data: T | null; reload: () => void } {
+/** Every screen's one line to the server (/api/events): it says when an input has changed
+ *  anything, and each live read then refetches. It reconnects by itself, and says so again
+ *  on reconnecting, so nothing missed while away stays stale. */
+const changes = new Set<() => void>()
+let events: EventSource | null = null
+function listen(onChange: () => void): () => void {
+  changes.add(onChange)
+  if (events === null) {
+    events = new EventSource('/api/events')
+    events.onmessage = () => changes.forEach((c) => c())
+  }
+  return () => {
+    changes.delete(onChange)
+    if (changes.size === 0) { events?.close(); events = null }
+  }
+}
+
+/** A read kept fresh: fetched now, again whenever the server says something changed, and on
+ *  `reload()` after a write. */
+export function useLive<T>(path: string | null): { data: T | null; reload: () => void } {
   const [data, setData] = useState<T | null>(null)
   const [tick, setTick] = useState(0)
   const reload = useCallback(() => setTick((t) => t + 1), [])
@@ -48,9 +66,9 @@ export function usePoll<T>(path: string | null, ms = 1000): { data: T | null; re
     let live = true
     const load = () => get<T>(path).then((d) => live && setData(d)).catch(() => {})
     load()
-    const id = setInterval(load, ms)
-    return () => { live = false; clearInterval(id) }
-  }, [path, ms, tick])
+    const stop = listen(load)
+    return () => { live = false; stop() }
+  }, [path, tick])
   return { data, reload }
 }
 

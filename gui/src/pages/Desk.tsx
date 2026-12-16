@@ -2,7 +2,7 @@
 // over is ended and pays. Every rule (which lane is free, what it costs, when a visit may end)
 // is the domain's: this page shows what the API says and reports its refusals.
 import { useEffect, useState } from 'react'
-import { Refusal, get, post, usePoll, useActor, type Desk as DeskData, type Lane, type Party, type Quote } from '../api'
+import { Refusal, get, post, useLive, useActor, type Desk as DeskData, type Lane, type Party, type Quote } from '../api'
 import { hhmm, kr } from '../money'
 
 function today(): string {
@@ -116,7 +116,7 @@ function ToPay({ party, actor, onDone, onError }: { party: Party; actor: `User $
 
 export function Desk() {
   const actor = useActor('desk') as `User ${number}` | null
-  const { data, reload } = usePoll<DeskData>('/api/desk', 2000)
+  const { data, reload } = useLive<DeskData>('/api/desk')
   const [picked, setPicked] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
   if (!data || !actor) return <p className="loading">Loading…</p>

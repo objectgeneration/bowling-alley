@@ -7,6 +7,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.main import create_app
+from app.store import Store
+from domain.alley.models import Alley, User
 
 CONFIG = Path(__file__).resolve().parent.parent / "config" / "alley.json"
 
@@ -96,3 +98,14 @@ def test_the_manager_sets_prices_and_adds_lanes_and_the_desk_may_not(log):
     assert api.post("/api/alley/lanes", headers=boss).json()["number"] == 9
     found = client(log).get("/api/alley").json()
     assert (found["price_per_hour"], {d["lane"] for d in found["devices"] if d["kind"] == "pinsetter"}) == (45000, set(range(1, 10)))
+
+
+def test_a_write_wakes_the_listening_screens_and_a_read_does_not(log):
+    store = Store(log, CONFIG)
+    heard = []
+    store.listeners.add(lambda: heard.append(store.version))
+    before = store.version
+    store.read(lambda w: None)
+    assert heard == []
+    store.act(lambda w: w.edit(next(u for u in w.all(User) if u.role.value == "manager"), w.all(Alley)[0], shoe_price=40))
+    assert heard == [store.version] and store.version > before

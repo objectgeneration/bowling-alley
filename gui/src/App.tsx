@@ -9,10 +9,10 @@ import { Manager } from './pages/Manager'
 import { Pinsetter } from './pages/Pinsetter'
 import { Registration } from './pages/Registration'
 import { Scoring } from './pages/Scoring'
-import { usePoll, type Desk as DeskData } from './api'
+import { useLive, type Desk as DeskData } from './api'
 
 function Home() {
-  const { data } = usePoll<DeskData>('/api/desk', 5000)
+  const { data } = useLive<DeskData>('/api/desk')
   return (
     <main className="home">
       <h1>Bowling alley</h1>
