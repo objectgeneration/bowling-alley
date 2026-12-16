@@ -15,14 +15,18 @@ and [docs/process.md](docs/process.md).
 ## Run
 
 ```bash
-python -m venv .venv && .venv/bin/pip install -r requirements.txt
+./start.sh
 ```
 
+It creates `.venv` (Python 3.12+) and builds the GUI if they are missing, then starts the server;
+`PORT=9000 ./start.sh` picks another port, and extra arguments go to uvicorn (`./start.sh --reload`).
+After changing the GUI, rebuild it with `cd gui && npm run build`.
+
+By hand:
+
 ```bash
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 cd gui && npm install && npm run build && cd ..
-```
-
-```bash
 .venv/bin/uvicorn app.main:create_app --factory --host 0.0.0.0 --port 8000
 ```
 
