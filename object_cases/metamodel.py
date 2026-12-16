@@ -7,8 +7,7 @@ Python it was written with: ``@action`` returns an ``Action`` that is also the m
 ``@invariant`` an ``Invariant``, ``@derive`` a ``Derive`` (a ``property``); a ``Requirement``
 is one precondition of an action or a guard. ``MODEL`` is the registry of every entity loaded.
 
-The model serialises to JSON (``to_dict``): that is what the Markdown page and the Studio read
-(object_cases/describe.py), so the page and the runtime are drawn from the same objects."""
+The model serialises to JSON (``to_dict``): ``python -m object_cases json`` prints it."""
 from __future__ import annotations
 
 import dataclasses

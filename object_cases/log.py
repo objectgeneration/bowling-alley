@@ -1,7 +1,6 @@
 """The runtime log: every input a World received, in order, with its outcome. It is what
 persistence of inputs looks like (replaying the log from an empty World rebuilds the state),
-and it is also an example in waiting: the Studio loads a log as a transcript, and the lines
-read as ``given(...)`` / ``when(...)`` steps.
+and its entries read as ``given(...)`` / ``when(...)`` steps.
 
 An entry records who did what to which object with which values, and whether it was done or
 refused (with the message). System-level stores and changes (a given) are entries too, with
@@ -118,19 +117,3 @@ def as_step(entry: LogEntry, classes: dict[str, type]):
     if entry.op in ("archive", "delete"):
         return Operation(actor, entry.op, cls(entry.target["id"]), {})
     return Operation(actor, entry.op, cls(entry.target["id"]), fields)
-
-
-def as_example(entries: list[LogEntry], classes: dict[str, type]) -> list[str]:
-    """The log as example lines: ``given(...)`` for the system-level steps, ``when(...)`` for
-    each input, and the output a refused one produced."""
-    from object_cases.examples import render
-    out = []
-    for e in entries:
-        step = as_step(e, classes)
-        if e.actor is None:
-            out.append(f"given({render(step)})")
-        else:
-            out.append(f"when({render(step)})")
-            if e.refused:
-                out.append(f"then({e.actor['type']}({e.actor['id']}).output({json.dumps(e.outcome, ensure_ascii=False)}))")
-    return out

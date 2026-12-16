@@ -1,7 +1,7 @@
 # Claude Instructions
 
 **[docs/process.md](docs/process.md) is the source of truth for how we build this system.** The
-apps and open questions: [docs/apps.md](docs/apps.md). Architecture follows `objectgeneration/crm`.
+apps and open questions: [docs/apps.md](docs/apps.md). Architecture follows `objectgeneration/crm`. Class diagram: [docs/class-diagram.md](docs/class-diagram.md).
 
 ## Skills
 
@@ -39,10 +39,10 @@ show their refusals.
 1. Write a failing example; run it — it must fail.
 2. Implement in the domain until it passes.
 3. Run the full suite (`python -m pytest`) and `python -m object_cases check` on changed models.
-4. Commit only when told.
+4. In the cloud: commit and push. Locally: leave it to the user.
 
 ### Version control
-Never commit or push unless told. Commit in small, green increments; messages state the behaviour
+In the cloud: commit and push without asking, then ask the user whether to create a PR. Locally: never commit or push; the user does it. Commit in small, green increments; messages state the behaviour
 or fix, not the mechanics.
 
 ## Ambiguous words
