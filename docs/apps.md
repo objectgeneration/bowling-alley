@@ -57,6 +57,18 @@ game (`Bowler.rack`, `Game.ball`), so the pinsetter app reads them back from the
 | 6 | Do staff log in, and are there roles (manager vs desk)? | one kind of staff `User`, no login |
 | 7 | Card payment: a terminal integration, or the desk just records it? | the desk records amount and method |
 
+## Screens
+
+Sketches (design canvas, private until shared): https://claude.ai/artifact/L2ZEfp6HQ5Pm7pP5XXVAZF
+
+| App | Screen | Shows |
+|---|---|---|
+| Registration | one form, tablet landscape | name to call out, phone, bowlers and shoe pairs as steppers, Check in |
+| Desk | one page: waiting · lanes · side panel | waiting parties; 8 lane cards (free / bowling / booking over, End visit only with no game running); book a lane for the selected party with a live price; ready-to-pay bill, Card / Cash |
+| Scoring | start a game | names typed in bowling order |
+| Scoring | game in play | whose turn, frame and ball; score sheet (marks + running totals per frame); pins standing |
+| Pinsetter | controller screen | ball and frame, the rack to set, the last report, the rack after this ball |
+
 ## Not built yet
 
 The REST API and the four front-ends. The next stages ([process.md](process.md)): UX (a screen
