@@ -49,7 +49,7 @@ game (`Bowler.rack`, `Game.ball`), so the pinsetter app reads them back from the
 | Fouls, handicaps, bumpers? | none for now: plain ten-pin scoring | `domain/scoring` |
 | Staff roles? | desk and manager; a manager also sets the prices and adds lanes | `User.role`, `Alley.edit`, `Alley.add_lane` |
 | Card payments? | the desk records amount and method; the card terminal is separate | `Party.pay` |
-| Live updates? | polling is enough: lane screens every 0.7 s, the desk every 2 s | `gui/src/api.ts` |
+| Live updates? | pushed: every screen holds one event stream, and refetches what it shows after any input that changed something | `/api/events`, `useLive` in `gui/src/api.ts` |
 | Do devices and staff log in? | not yet: a screen names itself in a header (`X-Actor`), unchecked, so run it on a closed alley network only | `app/main.py` |
 
 ## Open questions

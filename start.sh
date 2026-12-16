@@ -19,4 +19,4 @@ if [ ! -d gui/dist ]; then
     (cd gui && npm install && npm run build)
 fi
 
-exec .venv/bin/uvicorn app.main:create_app --factory --host 0.0.0.0 --port "${PORT:-8000}" "$@"
+exec .venv/bin/uvicorn app.main:create_app --factory --host 0.0.0.0 --port "${PORT:-8000}" --timeout-graceful-shutdown 3 "$@"

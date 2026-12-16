@@ -1,12 +1,12 @@
 // The manager's page: the prices every bill is worked out from, and the lanes. The domain
 // refuses both to anyone but a manager (Alley.edit, Alley.add_lane).
 import { useEffect, useState } from 'react'
-import { Refusal, post, usePoll, useActor, type AlleySetup } from '../api'
+import { Refusal, post, useLive, useActor, type AlleySetup } from '../api'
 import { kr } from '../money'
 
 export function Manager() {
   const actor = useActor('manager') as `User ${number}` | null
-  const { data, reload } = usePoll<AlleySetup>('/api/alley', 5000)
+  const { data, reload } = useLive<AlleySetup>('/api/alley')
   const [hour, setHour] = useState('')
   const [shoes, setShoes] = useState('')
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)

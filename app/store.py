@@ -39,7 +39,8 @@ def seed(world: World, config: dict) -> None:
 
 
 class Store:
-    """One World behind a lock; ``act`` runs one input and appends what it logged."""
+    """One World behind a lock; ``act`` runs one input and appends what it logged. ``version`` is
+    the log's length; each of ``listeners`` is called after an input that moved it."""
 
     def __init__(self, log_path: Path, config_path: Path) -> None:
         self.path = Path(log_path)
@@ -52,6 +53,11 @@ class Store:
             seed(self.world, json.loads(Path(config_path).read_text()))
             write(self.world.log, self.path)
         self._saved = len(self.world.log)
+        self.listeners: set[Callable[[], None]] = set()
+
+    @property
+    def version(self) -> int:
+        return self._saved
 
     def _append(self) -> None:
         new = self.world.log[self._saved:]
@@ -64,10 +70,14 @@ class Store:
         """Apply one input; a refusal is logged too (the replay checks it refuses again) and
         raised for the caller to report."""
         with self.lock:
+            before = self._saved
             try:
                 return change(self.world)
             finally:
                 self._append()
+                if self._saved != before:
+                    for listener in list(self.listeners):
+                        listener()
 
     def read(self, view: Callable[[World], Any]) -> Any:
         with self.lock:
