@@ -6,6 +6,8 @@ See: docs/apps.md"""
 from __future__ import annotations
 
 import enum
+import math
+from datetime import datetime, timedelta
 
 from domain.alley.models import Alley, Device, DeviceKind, Lane, User
 from object_cases import Entity, Lifecycle, Part, Ref, Refused, Step, World, action, derive, field, guard, invariant, parent, part, ref, requires
@@ -38,7 +40,10 @@ class Party(Entity):
     name: str | None = field(doc="The name the party checked in under, called out when its lane is ready.")
     phone: str | None = None
     size: int = field(1, doc="How many will bowl, as told at check-in.")
-    lane: Ref[Lane] | None = ref(doc="The lane the desk assigned; none while waiting.")
+    shoes: int = field(0, doc="How many pairs of rental shoes, as told at check-in.")
+    lane: Ref[Lane] | None = ref(doc="The lane the desk booked; none while waiting.")
+    starts_at: datetime | None = field(doc="The start of the period the lane is booked for, agreed at the desk.")
+    ends_at: datetime | None = field(doc="The end of the booked period; what is charged, however early the visit ends.")
     is_ended: bool = field(False, doc="The desk has ended the visit: the stored fact behind finished.")
     games: Part[Game] = part(by="party")
     payments: Part[Payment] = part(by="party")
@@ -46,6 +51,10 @@ class Party(Entity):
     @invariant("A party has at least one bowler")
     def has_bowlers(self) -> bool:
         return self.size >= 1
+
+    @invariant("The booking ends after it starts", unless=lambda p: p.lane is None)
+    def has_period(self) -> bool:
+        return self.starts_at is not None and self.ends_at is not None and self.ends_at > self.starts_at
 
     status = Lifecycle(PartyStatus, start=waiting, doc="Computed from the lane, the end and the payment.", steps=[
         Step(waiting, bowling, "the desk assigns it a lane", lambda p: p.lane is not None),
@@ -62,30 +71,43 @@ class Party(Entity):
         return self.status is bowling
 
     @derive
-    def bowler_games(self) -> int:
-        """What the party is charged for: one per bowler per game started."""
-        return sum(len(g.bowlers) for g in self.games)
+    def half_hours(self) -> int:
+        """The booked period in half hours, a started half hour counted whole."""
+        if self.starts_at is None or self.ends_at is None:
+            return 0
+        return math.ceil((self.ends_at - self.starts_at) / timedelta(minutes=30))
+
+    @derive
+    def lane_charge(self) -> int:
+        """half_hours × half the alley's price per hour, in øre."""
+        return self.half_hours * self.alley.price_per_hour // 2
+
+    @derive
+    def shoe_charge(self) -> int:
+        """shoes × the alley's shoe price, in øre."""
+        return self.shoes * self.alley.shoe_price
 
     @derive
     def amount_due(self) -> int:
-        """bowler_games × the alley's price per game, in øre."""
-        return self.bowler_games * (self.alley.price_per_game if self.alley is not None else 0)
+        """The lane charge and the shoe charge, in øre."""
+        return self.lane_charge + self.shoe_charge
 
     @action
     @requires(lambda p, user: is_staff(user), "Only the desk assigns a lane")
     @requires(lambda p, user: p.status is waiting, "The party already has a lane")
-    def assign(self, world: World, user: User, lane: Lane) -> None:
-        """The desk puts a waiting party on a free lane."""
+    def assign(self, world: World, user: User, lane: Lane, starts_at: datetime | None = None, ends_at: datetime | None = None) -> None:
+        """The desk books a free lane to a waiting party for the period agreed with it."""
         if not lane.is_free:
             raise Refused(f"Lane {lane.number} is taken")
-        world.update(self, lane=lane)
+        world.update(self, lane=lane, starts_at=starts_at, ends_at=ends_at)
 
     @action
     @requires(lambda p, user: is_staff(user), "Only the desk ends a visit")
     @requires(lambda p, user: p.status is bowling, "Only a party on a lane can finish")
+    @requires(lambda p, user: p.lane.game is None, "A game is still being bowled on the lane")
     def end(self, world: World, user: User) -> None:
         """The desk ends the visit: the lane is free for the next party, and the party owes
-        what it bowled."""
+        its booked period and its shoes."""
         world.update(self, is_ended=True)
 
     @action

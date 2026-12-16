@@ -7,8 +7,8 @@ pinsetter) — see `domain/alley/models.py`.
 
 | # | App | Runs on | Actor | Does (domain action) | Shows (domain reads) |
 |---|---|---|---|---|---|
-| 1 | **Registration** | tablet at the entrance | `Device(kind=registration)` | check in a party: `create(Party)` | — |
-| 2 | **Desk** (coordination) | staff PC | `User` | assign a lane `Party.assign`, end the visit `Party.end`, take payment `Party.pay` | waiting parties, `Lane.is_free`, `Party.status`, `Party.amount_due` |
+| 1 | **Registration** | tablet at the entrance | `Device(kind=registration)` | check in a party (name, phone, size, shoes): `create(Party)` | — |
+| 2 | **Desk** (coordination) | staff PC | `User` | book a lane for a period `Party.assign`, end the visit `Party.end`, take payment `Party.pay` | waiting parties, `Lane.is_free`, `Party.status`, `Party.amount_due` |
 | 3 | **Pinsetter** | the machine (or a controller beside it) at each lane | `Device(kind=pinsetter, lane=…)` | report the pins standing after each ball: `Lane.bowl(standing=…)` | `Device.standing` (the rack to set), `Device.ball` (1st / 2nd / 3rd) |
 | 4 | **Scoring** | screen at each lane | `Device(kind=scoring, lane=…)` | bowlers type their names: `Party.start_game(names=…)` | `Game.up`, `Game.frame`, `Game.ball`, each `Bowler.marks`, `totals`, `score` |
 
@@ -21,7 +21,7 @@ sequenceDiagram
     participant S as Scoring screen (lane)
     participant P as Pinsetter (lane)
     R->>D: Party checked in (waiting)
-    D->>S: assign Party to a free Lane (bowling)
+    D->>S: book a free Lane for an agreed period (bowling)
     S->>S: bowlers type names → Game, Bowlers
     loop every ball
         P->>S: pins standing → Roll
@@ -34,22 +34,28 @@ The pinsetter reports *what is standing*; it does not decide the next rack. Whic
 next, and whether a ball is the 1st, 2nd or (in the tenth) 3rd, follow from the rules of the
 game (`Bowler.rack`, `Game.ball`), so the pinsetter app reads them back from the domain.
 
+## Decided
+
+| Question | Decision | Where |
+|---|---|---|
+| How is a visit priced? | the lane per hour, per started half hour of the **booked** period, plus rental shoes per pair | `Party.amount_due` |
+| What goes on the bill besides bowling? | rental shoes only | `Party.shoe_charge` |
+| What does check-in record? | name, phone, party size, pairs of shoes | `Party` |
+| When does the party pay? | after: the desk ends the visit, then takes one payment | `Party.pay` |
+| What lane time is charged? | the period agreed at the desk when it books the lane, however early the visit ends | `Party.assign`, `Party.half_hours` |
+| May the desk end a visit with a game unfinished? | no, refused | `Party.end` |
+
 ## Open questions
 
-Decisions the domain had to take to run; each is one place in the code. Confirm or correct.
-
-| # | Question | What the domain does now | Where |
-|---|---|---|---|
-| 1 | How is a visit priced? | per bowler per game started × `Alley.price_per_game` | `Party.amount_due` |
-| 2 | Is there per-hour lane hire, shoe rental, food? | no | — |
-| 3 | What does check-in record? | name, phone, party size | `Party` |
-| 4 | Must the party pay before or after bowling? | after: the desk ends the visit, then takes one payment | `Party.pay` |
-| 5 | May the desk end a visit with a game unfinished? | yes, and the started game is charged | `Party.end` |
-| 6 | Can bowlers be added/removed or reordered mid-game? | no: names are typed once, when the game starts | `start_game` |
-| 7 | How does the real pinsetter talk to us (protocol, per-ball standing pins, foul line, reset button)? | it reports the standing pins after each ball | `Lane.bowl` |
-| 8 | Fouls, splits, handicaps, bumpers? | not modelled | — |
-| 9 | Do staff log in, and are there roles (manager vs desk)? | one kind of staff `User`, no login | `User` |
-| 10 | Bookings / reservations ahead of time? | no: walk-ins only | — |
+| # | Question | What the domain does now |
+|---|---|---|
+| 1 | Bookings made ahead of time (phone, web), not only when the party is at the desk? | no: the desk books a lane for a party that has checked in and the lane must be free now |
+| 2 | What happens when a party stays past its booked end? | nothing: the booked period is charged |
+| 3 | Can bowlers be added/removed or reordered mid-game? | no: names are typed once, when the game starts |
+| 4 | How does the real pinsetter talk to us (protocol, foul line, reset button)? | it reports the standing pins after each ball |
+| 5 | Fouls, handicaps, bumpers? | not modelled |
+| 6 | Do staff log in, and are there roles (manager vs desk)? | one kind of staff `User`, no login |
+| 7 | Card payment: a terminal integration, or the desk just records it? | the desk records amount and method |
 
 ## Not built yet
 

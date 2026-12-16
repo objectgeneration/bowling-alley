@@ -19,15 +19,16 @@ class DeviceKind(str, enum.Enum):
 
 
 class Alley(Entity):
-    """The bowling alley: one business, its lanes and its price."""
+    """The bowling alley: one business, its lanes and its prices."""
     name: str | None = None
-    price_per_game: int = field(0, doc="What one bowler pays for one game, in øre.")
+    price_per_hour: int = field(0, doc="What a lane costs for an hour, in øre; charged per started half hour.")
+    shoe_price: int = field(0, doc="What one pair of rental shoes costs for a visit, in øre.")
     lanes: Part[Lane] = part(by="alley")
 
 
 class Lane(Entity):
-    """A lane, known by its number. A party is assigned to it at the desk and bowls on it
-    until the desk ends its visit; one party at a time."""
+    """A lane, known by its number. The desk books it to a party for a period; the party
+    bowls on it until the desk ends its visit; one party at a time."""
     alley: Ref[Alley] = parent()
     number: int | None = None
     parties: Part[Party] = part(by="lane", doc="Every party ever assigned to the lane; the one bowling now is `party`.")

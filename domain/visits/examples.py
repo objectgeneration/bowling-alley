@@ -1,4 +1,7 @@
-"""A visit from check-in to payment: the registration tablet, then the desk."""
+"""A visit from check-in to payment: the registration tablet, then the desk. The lane is booked
+for a period agreed at the desk and charged per started half hour; rental shoes per pair."""
+from datetime import datetime
+
 from object_cases import example, given, then, when
 
 from domain.alley.models import Alley, Device, Lane, User
@@ -6,8 +9,16 @@ from domain.scoring.models import Bowler, Game, Roll
 from .models import *
 
 
+def at(hh, mm=0):
+    return datetime(2026, 12, 18, hh, mm)
+
+
+BOOKED = dict(starts_at=at(17), ends_at=at(18))
+
+
 def alley(*more):
-    return Alley(1, name="Strike AS", price_per_game=9000)[
+    """Lanes at 400 kr an hour, shoes at 30 kr a pair."""
+    return Alley(1, name="Strike AS", price_per_hour=40000, shoe_price=3000)[
         Lane(1, number=1), Lane(2, number=2),
         Device(10, kind="registration"),
         User(1, name="Ola"),
@@ -16,12 +27,12 @@ def alley(*more):
 
 @example
 def a_party_checks_in_at_the_tablet_and_waits_for_a_lane(w):
-    """The tablet records who came and how many will bowl; the party waits until the desk
-    gives it a lane."""
+    """The tablet records who came, how many will bowl and how many need shoes; the party waits
+    until the desk books it a lane."""
     given(alley())
     tablet = Device(10)
-    when(tablet.create(Party(1, alley=Alley(1), name="Hansen", phone="98765432", size=4)))
-    then(Party(1, name="Hansen", size=4, status="waiting", lane=None))
+    when(tablet.create(Party(1, alley=Alley(1), name="Hansen", phone="98765432", size=4, shoes=3)))
+    then(Party(1, name="Hansen", size=4, shoes=3, status="waiting", lane=None))
 
 
 @example
@@ -32,45 +43,69 @@ def a_party_of_nobody_is_refused(w):
 
 
 @example
-def the_desk_assigns_a_free_lane(w):
+def the_desk_books_a_free_lane_for_the_agreed_period(w):
     given(alley(Party(1, name="Hansen", size=4)))
-    when(User(1).assign(Party(1), lane=Lane(2)))
-    then(Party(1, status="bowling", lane=Lane(2)), Lane(2, is_free=False))
+    when(User(1).assign(Party(1), lane=Lane(2), starts_at=at(17), ends_at=at(18, 30)))
+    then(Party(1, status="bowling", lane=Lane(2), half_hours=3), Lane(2, is_free=False))
 
 
 @example
-def a_lane_that_is_taken_cannot_be_assigned(w):
+def a_booking_must_end_after_it_starts(w):
+    given(alley(Party(1, name="Hansen")))
+    when(User(1).assign(Party(1), lane=Lane(2), starts_at=at(18), ends_at=at(17)))
+    then(User(1).output("The booking ends after it starts"))
+    then(Party(1, status="waiting"))
+
+
+@example
+def a_lane_that_is_taken_cannot_be_booked(w):
     """One party at a time on a lane."""
-    given(alley(Party(1, name="Hansen", lane=Lane(2)), Party(2, name="Berg")))
-    when(User(1).assign(Party(2), lane=Lane(2)))
+    given(alley(Party(1, name="Hansen", lane=Lane(2), **BOOKED), Party(2, name="Berg")))
+    when(User(1).assign(Party(2), lane=Lane(2), **BOOKED))
     then(User(1).output("Lane 2 is taken"))
     then(Party(2, status="waiting"))
 
 
 @example
-def only_the_desk_assigns_lanes(w):
+def only_the_desk_books_lanes(w):
     given(alley(Party(1, name="Hansen")))
-    when(Device(10).assign(Party(1), lane=Lane(1)))
+    when(Device(10).assign(Party(1), lane=Lane(1), **BOOKED))
     then(Device(10).output("Only the desk assigns a lane"))
 
 
 @example
-def the_party_pays_for_every_bowler_in_every_game_it_started(w):
-    """Two games, the first for three bowlers and the second for two: five bowler-games at
-    90 kr. Ending the visit frees the lane for the next party."""
-    given(alley(
-        Party(1, name="Hansen", size=3, lane=Lane(1))[
-            Game(1)[Bowler(1, name="Kari"), Bowler(2, name="Per"), Bowler(3, name="Liv")],
-            Game(2)[Bowler(4, name="Kari"), Bowler(5, name="Per")]]))
+def the_party_pays_for_its_booked_half_hours_and_its_shoes(w):
+    """Booked 17:00 to 18:10: the started half hour after 18:00 counts whole, so three half
+    hours at 200 kr, and three pairs of shoes at 30 kr. Ending the visit frees the lane."""
+    given(alley(Party(1, name="Hansen", size=4, shoes=3, lane=Lane(1), starts_at=at(17), ends_at=at(18, 10))))
     when(User(1).end(Party(1)))
-    then(Party(1, status="finished", bowler_games=5, amount_due=45000), Lane(1, is_free=True))
+    then(Party(1, status="finished", half_hours=3, lane_charge=60000, shoe_charge=9000, amount_due=69000),
+         Lane(1, is_free=True))
     when(User(1).pay(Party(1), method="cash"))
-    then(Party(1, status="paid")[Payment(1, amount=45000, method="cash")])
+    then(Party(1, status="paid")[Payment(1, amount=69000, method="cash")])
+
+
+@example
+def a_visit_ended_early_still_pays_the_booked_period(w):
+    """The charge is the period agreed when booking, not the time used."""
+    given(alley(Party(1, name="Hansen", lane=Lane(1), starts_at=at(17), ends_at=at(19))))
+    when(User(1).end(Party(1)))
+    then(Party(1, half_hours=4, amount_due=80000))
+
+
+@example
+def a_visit_cannot_end_while_a_game_is_being_bowled(w):
+    """The desk waits for the game on the lane to finish before ending the visit."""
+    given(alley(Party(1, name="Hansen", lane=Lane(1), **BOOKED)[
+        Game(1)[Bowler(1, name="Kari")[Roll(1, standing="7 10")]]]))
+    when(User(1).end(Party(1)))
+    then(User(1).output("A game is still being bowled on the lane"))
+    then(Party(1, status="bowling"))
 
 
 @example
 def a_party_still_on_its_lane_cannot_pay(w):
     """The desk ends the visit first, so nothing is bowled after the bill is settled."""
-    given(alley(Party(1, name="Hansen", lane=Lane(1))))
+    given(alley(Party(1, name="Hansen", lane=Lane(1), **BOOKED)))
     when(User(1).pay(Party(1)))
     then(User(1).output("A party pays once its visit has ended"))

@@ -1,5 +1,7 @@
 """Starting a game at the lane's screen, the pinsetter's reports, and the scores computed
 from them."""
+from datetime import datetime
+
 from object_cases import example, given, then, when
 
 from domain.alley.models import Alley, Device, Lane
@@ -9,12 +11,15 @@ from .models import *
 
 def lane_1(*games, **party):
     """Lane 1 with its scoring screen (20) and pinsetter (21), and the Hansens bowling on it."""
-    return Alley(1, name="Strike AS", price_per_game=9000)[
+    return Alley(1, name="Strike AS")[
         Lane(1, number=1), Lane(2, number=2),
         Device(20, kind="scoring", lane=Lane(1)),
         Device(21, kind="pinsetter", lane=Lane(1)),
         Device(22, kind="pinsetter", lane=Lane(2)),
-        Party(1, name="Hansen", size=2, lane=Lane(1), **party)[*games]]
+        Party(1, name="Hansen", size=2, lane=Lane(1), **BOOKED, **party)[*games]]
+
+
+BOOKED = dict(starts_at=datetime(2026, 12, 18, 17), ends_at=datetime(2026, 12, 18, 18))
 
 
 def rolls(*standing):
@@ -34,7 +39,7 @@ def the_bowlers_type_their_names_and_the_first_is_up(w):
 
 @example
 def a_screen_starts_games_only_for_its_own_lane(w):
-    given(lane_1(), Party(2, alley=Alley(1), name="Berg", lane=Lane(2)))
+    given(lane_1(), Party(2, alley=Alley(1), name="Berg", lane=Lane(2), **BOOKED))
     when(Device(20).start_game(Party(2), names="Anne"))
     then(Device(20).output("Only the scoring screen at the party's lane starts its game"))
 
