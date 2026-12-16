@@ -21,9 +21,10 @@ names the object and the actual value. Nothing else is implemented yet.
 
 ## 3. Draw and propose
 
-Draw exactly the examples the change touches, stepped through their whens (gloser: `npm run
-frames`, which picks the examples whose source differs from the base branch, or
-`EXAMPLES='…'`). Publish the HTML as a private artifact. Reply with the link and one sentence
+Draw exactly the examples the change touches, stepped through their whens (here:
+`python -m object_cases frames domain/*/examples.py --base origin/main`, which picks the examples
+whose source differs from the base branch, or `--only 'title|title'`, into `frames/`; gloser: `npm
+run frames`, or `EXAMPLES='…'`). Publish the HTML as a private artifact. Reply with the link and one sentence
 per example on what changes. Do not paste prose or source for the reader; they read the
 drawing.
 
@@ -37,14 +38,14 @@ unit tests that now restate a fact an example states. Touch only what the change
 ## 5. Draw again, for the PR
 
 Run the drawing command again from the passing examples with no filter, so it picks exactly the
-examples the branch added or edited and names any removed (gloser: `ARTIFACT=<url> npm run
-frames`, so the text links the page). Republish to the same artifact URL.
+examples the branch added or edited and names any removed (here: the same command with `--artifact <url>`; gloser: `ARTIFACT=<url>
+npm run frames`, so the text links the page). Republish to the same artifact URL.
 
 ## 6. The pull request
 
 Every PR description has a **Behaviour changes** section:
 
-- the generated text file (gloser: `frames/behaviour-changes.md`) pasted as it is, at the top of
+- the generated text file (here and gloser: `frames/behaviour-changes.md`) pasted as it is, at the top of
   the body — an alert naming the examples added, edited and removed with the artifact link, then
   per example the given and each when with a `diff` block of only what it changed — with one
   sentence under each title on why, and for each removed example the example that still states
@@ -53,7 +54,7 @@ Every PR description has a **Behaviour changes** section:
   a UI change or content, and the reader can skip it.
 
 The commit that adds or edits an example carries the same text in its message, under a
-`Behaviour changes:` line (gloser: `frames/behaviour-changes.txt`), after the summary and before
+`Behaviour changes:` line (here and gloser: `frames/behaviour-changes.txt`), after the summary and before
 the trailers.
 
 A PR that changes behaviour without changing an example is missing one: go back to step 2.

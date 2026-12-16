@@ -21,3 +21,4 @@ __pycache__/
 /data/
 /gui/node_modules/
 /gui/dist/
+/frames/
