@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Object Cases watch</title>
+<link rel="icon" href="data:,">
+<!-- The object diagram of a live World (object_cases/watch.py): one self-contained page, plain
+     JavaScript and inline SVG, no CDN (docs/diagrams.md). Polls /api/snapshot every 500 ms and
+     redraws when the version moved. -->
+<style>
+  body { margin: 0; font: 13px/1.4 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: #1f2328; background: #fff; }
+  header { display: flex; gap: 12px; align-items: baseline; padding: 8px 12px; border-bottom: 1px solid #d0d7de; }
+  header h1 { font-size: 14px; margin: 0; font-weight: 600; }
+  .muted { color: #6b7280; }
+  .status.bad { color: #b42318; }
+  #diagram { padding: 12px; overflow: auto; }
+  #diagram svg { max-width: 100%; }
+</style>
+</head>
+<body>
+<header><h1>Object Cases watch</h1><span id="status" class="muted status">connecting…</span></header>
+<div id="diagram"><div class="muted" style="padding:10px">Objects appear here as the world gets them.</div></div>
+<!-- diagram.js: the object diagram, shared with studio.html; watch.py inlines it here -->
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+let version = null;
+async function poll() {
+  try {
+    const r = await fetch('/api/snapshot' + (version === null ? '' : '?since=' + version), {cache: 'no-store'});
+    const data = await r.json();
+    if (data.objects) {
+      $('diagram').innerHTML = objectDiagramSvg(data.objects, data.changed || {}, data.types || {}, {showAudit: false});
+      const n = Object.keys(data.changed || {}).length;
+      $('status').textContent = data.objects.length + ' objects' + (n ? ', ' + n + ' changed' : '') + ' (version ' + data.version + ')';
+      $('status').className = 'muted status';
+    }
+    version = data.version;
+  } catch (e) {
+    $('status').textContent = 'server unreachable (watcher.stop()?)';
+    $('status').className = 'status bad';
+  }
+}
+poll();
+setInterval(poll, 500);
+</script>
+</body>
+</html>

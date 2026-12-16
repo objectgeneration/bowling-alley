@@ -11,3 +11,8 @@
 .env.*
 *.pem
 *.key
+
+# Python
+__pycache__/
+/.venv/
+/.pytest_cache/
