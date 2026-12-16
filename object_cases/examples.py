@@ -27,8 +27,8 @@ an actor is told is a fact too: ``then(actor.output("…"))`` states the refusal
 last input met, and verifies that nothing changed. A rule with arguments is checked as an
 expression: ``then(order.unread_for(erik, None) == 1)``.
 
-Every example registers itself; ``run`` replays one and reports each step, the Studio and
-the test suite both go through it."""
+Every example registers itself; ``run`` replays one and reports each step; the test suite
+goes through it."""
 from __future__ import annotations
 
 import ast
@@ -98,10 +98,6 @@ def examples_of(module) -> list[Example]:
     return list(REGISTRY.get(module.__name__, []))
 
 
-def forget(module_name: str) -> None:
-    REGISTRY.pop(module_name, None)
-
-
 # ---------------------------------------------------------------------------- the DSL
 
 _current: list["Run"] = []
@@ -109,7 +105,7 @@ _current: list["Run"] = []
 
 def _run() -> "Run":
     if not _current:
-        raise ObjectCasesError("given, when and then are used inside an example (or in the Studio)")
+        raise ObjectCasesError("given, when and then are used inside an example")
     return _current[-1]
 
 
@@ -127,20 +123,16 @@ def then(*items: Any) -> None:
     frame = sys._getframe(1)
     texts = None
     if any(not isinstance(it, (Entity, Output)) for it in items):
-        texts = call_arg_texts(frame, run.text_hint)
+        texts = call_arg_texts(frame)
     run.then(*items, texts=texts, frame=frame)
 
 
-def call_arg_texts(frame, hint: str | None = None) -> list[str] | None:
-    """The source of each argument of the ``then(...)`` call the frame is in, from the file
-    (or from ``hint``, the text the Studio evaluated)."""
-    source = hint
-    lineno = 1
-    if source is None:
-        lines = linecache.getlines(frame.f_code.co_filename)
-        if not lines:
-            return None
-        source, lineno = "".join(lines), frame.f_lineno
+def call_arg_texts(frame) -> list[str] | None:
+    """The source of each argument of the ``then(...)`` call the frame is in, from the file."""
+    lines = linecache.getlines(frame.f_code.co_filename)
+    if not lines:
+        return None
+    source, lineno = "".join(lines), frame.f_lineno
     try:
         tree = ast.parse(source)
     except SyntaxError:
@@ -279,31 +271,23 @@ class Entry:
     refused: bool = False
     since: str | None = None        # a refusal's rule: when it entered the code, if it says
     stated: bool = False            # a refusal that a then(actor.output(…)) stated
-    origin: str = ""                # "log" when the step came from a runtime log
     checks: list[dict] = dc_field(default_factory=list)
     snapshot: list[dict] = dc_field(default_factory=list)
     changed: dict[str, dict] = dc_field(default_factory=dict)
 
-    def as_dict(self) -> dict:
-        return {"text": self.text, "kind": self.kind, "ok": self.ok, "message": self.message, "refused": self.refused,
-                "stated": self.stated, "origin": self.origin, "checks": self.checks, "snapshot": self.snapshot,
-                "changed": self.changed}
-
 
 class Run:
     """A world and the steps taken in it. ``strict`` (an example run) makes a failed check,
-    or a refusal that no ``then(actor.output(…))`` states, a failure; the Studio runs lax,
-    recording what happened."""
+    or a refusal that no ``then(actor.output(…))`` states, a failure; a lax run records what
+    happened."""
 
-    def __init__(self, strict: bool = False, actor: type | None = None, snapshots: bool = True):
+    def __init__(self, strict: bool = False, actor: type | None = None):
         self.world = World()
         self.entries: list[Entry] = []
         self.strict = strict
-        self.snapshots = snapshots      # off for the history replay, which reads only the outcome
         self.actor = actor              # the entity whose instances act, when known
         self.failures: list[str] = []
         self.pending: Entry | None = None   # the last refused input, until a then states its output
-        self.text_hint: str | None = None   # the Studio's step text, for then(expression)
 
     # ------------------------------------------------------------------ steps
     def given(self, *items: Entity) -> list[Entry]:
@@ -355,10 +339,9 @@ class Run:
 
     # ------------------------------------------------------------------ one step each
     def _record(self, entry: Entry) -> Entry:
-        if self.snapshots:
-            previous = self.entries[-1].snapshot if self.entries else []
-            entry.snapshot = snapshot(self.world)
-            entry.changed = diff(previous, entry.snapshot)
+        previous = self.entries[-1].snapshot if self.entries else []
+        entry.snapshot = snapshot(self.world)
+        entry.changed = diff(previous, entry.snapshot)
         self.entries.append(entry)
         if self.strict and not entry.ok:
             self.failures.append(f"{entry.text}: {entry.message}")

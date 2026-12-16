@@ -15,7 +15,7 @@ spec, the examples, the tests and the implementation:
 ```
 
 There is no new language and no compiler. A program is plain Python written with a small
-library (`object_cases/entity.py`) whose conventions the runner and the PR spec diff read:
+library (`object_cases/entity.py`) whose conventions the runner and the metamodel read:
 dataclasses for objects, decorators for rules and preconditions, a data declaration for the
 lifecycle, and functions for examples. Everything Python offers (an IDE, a debugger, statements
 in an action, imports) is available, and nothing has to be regenerated.
@@ -26,9 +26,8 @@ example's literal values, and domain logic lives in classes. Object Cases turns 
 to sit beside the code (the lifecycle table, the access tables, "editable until sent") into
 declarations a tool reads, and makes the examples the tests.
 
-The worked example: [samples/sales/models.py](samples/sales/models.py) (the Order aggregate of
-`app/sales/models.py`), its examples [samples/sales/examples.py](samples/sales/examples.py)
-(twelve scenarios from [docs/happymade/orders.md](../docs/happymade/orders.md)).
+The worked examples here are this repo's `domain/<package>/models.py` and `examples.py`; the
+Order snippets below are crm's.
 
 What the framework buys its owner, in numbers measured on this codebase: the user-value section of
 [docs/event-sourcing-status.html](../docs/event-sourcing-status.html).
@@ -172,7 +171,7 @@ stub carrying the id when the object is not in the world, so `user.producer == o
 always reads as a comparison of objects. A value is coerced to its field's type: an enum member
 from its name (`role="producer"`), a `date` from ISO text.
 
-Docstrings are the descriptions the PR spec diff shows. A line `See: docs/…` in one
+Docstrings are the descriptions the metamodel carries. A line `See: docs/…` in one
 becomes a reference. An enum member's description is the comment after it.
 
 ### Lifecycle
@@ -233,36 +232,12 @@ than of object changes: `world.save(path)` writes it as JSON lines and
 (an input logged as refused must refuse again, else `ReplayError`); `World.replay(entries,
 models, start=world)` replays from a world that already holds the given and skips it.
 
-A log is also an example in waiting: `as_example` (`object_cases/log.py`) writes it as `given(...)`
-and `when(...)` lines, the output of each refused input stated, so what happened at runtime can
-be turned into an example: a bug report that is a test.
-
-## Watching a World in the Python interpreter
-
-To see a `World` you are changing by hand in a plain `python` REPL, `watch(world)` opens an
-object diagram on that world and redraws it as it changes:
-
-```python
->>> from object_cases import watch
->>> watcher = watch(world)          # opens a browser tab with the object diagram (prints the URL when none opens)
->>> world.create(admin, Order(...)) # the diagram redraws within a second; the new Order is green
->>> watcher.stop()
-```
-
-The page polls every 500 ms; the server (`object_cases/watch.py`, a background thread) answers
-with a fresh snapshot of the world, so the World needs no change and every way of mutating it is
-seen: objects created since the last change are green, changed objects and values amber. The
-diagram is `object_cases/diagram.js`, inlined into `watch.html` when served.
-
 ## Commands
 
 ```bash
-.venv/bin/python -m object_cases check object_cases/samples/sales/models.py       # undocumented things, failing examples
-.venv/bin/python -m object_cases json object_cases/samples/sales/models.py        # the metamodel, as JSON
-.venv/bin/pytest tests/test_object_cases_examples.py                        # the examples, as tests
-.venv/bin/pytest tests/test_object_cases.py                        # the library
-scripts/spec-diff.sh origin/master                                  # what a branch changes in the spec
-.venv/bin/pytest tests/test_history_equivalence.py                   # the stored history replayed on the domain
+python -m object_cases check domain/scoring/models.py    # undocumented things, failing examples
+python -m object_cases json domain/scoring/models.py     # the metamodel, as JSON
+python -m pytest tests/test_object_cases_examples.py     # the examples, as tests
 ```
 
 A program may also be a `models/` package of files, one per aggregate (`domain/sales/models/`:
@@ -292,29 +267,6 @@ invoice) is the program loaded; a file on its own gets a private package of its 
 | `Order has no action 'fly'`, `Producer is not the actor (User is)` | examples name real operations and real actors |
 | `User(201) was told 'Nothing to send', not 'An empty order cannot be sent'` / `nothing was output to User(201)` | what an actor is told is asserted word for word, to the one who tried |
 | `refused: An empty order cannot be sent, stated by no then(User(201).output(…))` | a refusal is a fact the example must state |
-
-## History: replaying the event store
-
-The domain of this app is being rewritten on Object Cases, package by package, under
-[`domain/`](../domain/) (`parties`, `auth`, `sales`, `materials`, `production` and
-`notifications`; the registry is `domain/__init__.py`), and CI posts what each pull request changes in its programs (`scripts/spec-diff.sh`). Every write and read now goes through it in the
-production World (`app/domain_store.py`), built from the stored facts at startup; the old
-`app/*/models.py` are table shapes only. Beside each unit of work's facts the World records its
-actions (docs/plans/event-sourcing.md), and a replay proves they explain them:
-
-- **History** ([history.py](history.py)): a stored fact (one event per changed object: create,
-  update or delete) applied as a given, with no rule run (`default_input`, `apply`). The
-  domain's table mapping and key translation (`company` → `company_id`) are in
-  [`domain/history.py`](../domain/history.py) (`DomainRules`).
-- **Compare** ([compare.py](compare.py)): every object of the store against the World, field by
-  field, references by id, plus the computed values the domain names (`status`,
-  `is_editable`, `billable_subtotal`, …).
-- **The determinism check** (`replay_actions`, `tests/test_determinism.py`): the actions,
-  replayed in order on a fresh World with the facts no action caused as givens, must reproduce
-  every fact, on the four flows of the specs and on the newest production export
-  (`python -m domain.history <export> --check`, `scripts/replay-production.sh`). The history
-  is also written as a log (`history_log`, `python -m domain.history`):
-  each action a `when`, every other fact a `given`, so a production log is an example in waiting.
 
 ## Across packages
 
@@ -351,8 +303,7 @@ A decorator returns the object it declares, and the object stays attached to its
 `Order.send` *is* the `Action` (called through an order it is the method; `.fn` is its body
 without the preconditions), and `order.has_producer()` still reads the invariant. `MODEL` holds
 every entity loaded, by name and per top-level package. `to_dict()` serialises the model to
-JSON; that is what the PR spec diff reads (`describe.py` names it), and
-`python -m object_cases json` prints it.
+JSON; `python -m object_cases json` prints it.
 
 ## What Object Cases does not do (on purpose)
 
@@ -366,21 +317,6 @@ JSON; that is what the PR spec diff reads (`describe.py` names it), and
   A host application gives the same classes to its own storage: the ids are there as
   `<name>_id` fields and the parts as declarations.
 
-## Mapping onto this codebase
-
-[samples/sales/models.py](samples/sales/models.py) ports the heart of `app/sales/models.py`:
-the `Order` aggregate with its lines, deliveries, messages and invoices, the computed `status`
-as a lifecycle, the edit and cancel windows and who may do what as preconditions on the `User`
-(mirroring `app/auth/models.py`), the billable subtotal and margin, and the actions `send`,
-`mark_received`, `invoice` and `settle`, with twelve examples from
-[docs/happymade/orders.md](../docs/happymade/orders.md). `tests/test_object_cases_vs_app.py` holds
-the two side by side: on every state the order flow can produce, every rule reads the same.
-The classes mirror the hand-written ones (`part()` ≈ `aggregate_parts`, `Refused` ≈ the
-`ValueError` of `check_invariants`, guards and `@requires` ≈ `require_permission` plus the
-ownership checks in the route resolvers), so adopting Object Cases for a module means writing it on
-the library and pointing the routes and the store at the classes. What stays as it is:
-`bell_events` (procedural, and fine as a rule method), storage, routes, Fiken sync.
-
 ## Layout
 
 ```
@@ -390,25 +326,10 @@ object_cases/
   metamodel.py       what the decorators declare, as objects: EntityModel (cls.__object_cases__), Action, Requirement, Invariant, Guard, Lifecycle, …; MODEL; to_dict
   source.py          a program's Python as text: docstrings, lambda and body source, enum comments, type names
   runtime.py         World: the in-memory store that wires references and parts, applies the guards, logs and replays inputs
-  log.py             the runtime log: entries, JSON lines, a log as example lines
+  log.py             the runtime log: entries, JSON lines
   examples.py        example, given, when, then; the registry; the runner (steps, outputs, snapshots, diffs)
-  describe.py        the metamodel's JSON, named
-  interpreter.py     the session that loads a program (cli.py's loader): steps, replay, dry runs
-  diagram.js         the object diagram, inlined into watch.html when served
-  watch.py           watch(world): the object diagram of a live World, served from a background thread
-  watch.html         its page: polls the snapshot, redraws when it changed
-  cli.py             python -m object_cases check | json
-  history.py         the old store's events as transactions, inferred inputs, replay, example lines
-  compare.py         the old store against a World, object by object, after every step
-  samples/sales/
-    models.py        the Order aggregate, ported (the library's own fixture)
-    examples.py      its twelve examples
-domain/              the app's domain on Object Cases: base.py (Audited), money.py, parties/, auth/, sales/ (the order flow and its Fiken documents), production/ (Model, ProducerInvoice and the Producer's actions that create them), materials/ (RawMaterial); each models.py (a models/ package of one file per aggregate for parties, sales and production) + examples.py; history.py
-scripts/spec_diff.py         a PR's spec changes, read from the programs of the base and the PR
-tests/test_object_cases.py          the library, the runner, describe, the drift guard
+  errors.py          ObjectCasesError, Refused
+  cli.py             python -m object_cases check | json; loads a program
+domain/              the app's domain on Object Cases: alley/, scoring/, visits/, each models.py + examples.py
 tests/test_object_cases_examples.py every example of every program, as tests
-tests/test_object_cases_watch.py    watch(world): the watcher, its server, the page redrawing
-tests/test_object_cases_metamodel.py  the metamodel: cls.__object_cases__, the rule objects, the JSON
-tests/test_determinism.py    the recorded actions reproduce their facts
-tests/test_spec_diff.py      the PR spec diff
 ```

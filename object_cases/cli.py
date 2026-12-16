@@ -2,28 +2,73 @@
 also be a ``models/`` package of files. The examples module is the ``examples.py`` beside a
 ``models.py`` (else ``<stem>_examples.py``), or ``--examples``."""
 import argparse
+import importlib
 import sys
+import traceback
+import types
 from pathlib import Path
 
 from object_cases.errors import ObjectCasesError
 
 
+def program_path(path: Path) -> Path:
+    """A program is a ``models.py`` or a ``models/`` package of files; its ``__init__.py``
+    names the package."""
+    path = Path(path)
+    return path.parent if path.name == "__init__.py" else path
+
+
+def examples_path_for(models: Path) -> Path:
+    """``examples.py`` beside ``models.py`` (or ``models/``), else ``<stem>_examples.py``."""
+    return models.with_name("examples.py" if models.stem == "models" else f"{models.stem}_examples.py")
+
+
+def package_of(path: Path) -> str | None:
+    """The dotted name of the importable package a file lies in (every directory up to the
+    top has an ``__init__.py``); None for a file on its own."""
+    parts: list[str] = []
+    directory = Path(path).resolve().parent
+    while (directory / "__init__.py").exists():
+        parts.insert(0, directory.name)
+        directory = directory.parent
+    if not parts:
+        return None
+    if str(directory) not in [str(Path(p).resolve()) for p in sys.path]:
+        sys.path.insert(0, str(directory))
+    return ".".join(parts)
+
+
 def load(models: Path, examples: Path | None):
-    """The two files as modules (the interpreter session's loader, which keeps relative imports working)."""
-    from object_cases.interpreter import Session
-    session = Session(models, examples)
-    if session.error:
-        raise session.error
-    return session.modules["models"], session.modules["examples"]
+    """The two files as modules, under their own package so ``from .models import *`` and the
+    names other packages refer to resolve; a file on its own gets a private package."""
+    models = program_path(models)
+    examples = Path(examples) if examples else examples_path_for(models)
+    package = package_of(models)
+    if package is None:
+        package = f"object_cases_program_{abs(hash(str(models.resolve())))}"
+        pkg = types.ModuleType(package)
+        pkg.__path__ = [str(models.parent)]
+        sys.modules[package] = pkg
+    try:
+        return tuple(importlib.import_module(f"{package}.{p.stem}") for p in (models, examples))
+    except SyntaxError as e:
+        raise ObjectCasesError(e.msg, e.lineno, e.filename) from None
+    except ObjectCasesError:
+        raise
+    except Exception as e:
+        files = {str(f.resolve()) for f in ([*models.glob("*.py")] if models.is_dir() else [models]) + [examples]}
+        frames = [f for f in traceback.extract_tb(e.__traceback__) if f.filename in files]
+        line, file = (frames[-1].lineno, frames[-1].filename) if frames else (None, None)
+        raise ObjectCasesError(f"{type(e).__name__}: {e}", line, file) from None
 
 
 def check(models: Path, examples: Path | None = None) -> list[str]:
     """What a reviewer would refuse: undocumented entities, derives and actions, and examples
     that fail."""
-    from object_cases.describe import check_module
+    from object_cases.metamodel import MODEL
     from object_cases.examples import examples_of, run
     m, e = load(models, examples)
-    problems = check_module(m)
+    problems = MODEL.problems(m)
     for ex in examples_of(e):
         result = run(ex)
         problems += [f"example {ex.title!r}: {f}" for f in result.failures]
